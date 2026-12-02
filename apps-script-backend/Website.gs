@@ -157,6 +157,7 @@ function setupWebsiteGalilea() {
   if (!spreadsheet) {
     throw new Error('Buka Apps Script dari Spreadsheet Jadwal Ibadah, lalu jalankan setupWebsiteGalilea() kembali.');
   }
+  gaRequireSetupOwner_(spreadsheet);
   const actor = gwClean_(Session.getEffectiveUser().getEmail() || Session.getActiveUser().getEmail());
   if (!actor) throw new Error('Email akun Google belum terbaca. Jalankan setup langsung dari editor Apps Script milik spreadsheet.');
 

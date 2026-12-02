@@ -142,6 +142,7 @@ function gaField_(key, label, column, type, required, options, help) {
 /** Jalankan dari editor bila setup utama pernah dijalankan sebelum V11. */
 function setupAdminGalilea() {
   const spreadsheet = gwSpreadsheet_();
+  gaRequireSetupOwner_(spreadsheet);
   if (typeof gwEnsureV200ContentSchemas_ === 'function') gwEnsureV200ContentSchemas_(spreadsheet);
   if (typeof gwUpgradeActivityPhotos_ === 'function') gwUpgradeActivityPhotos_(spreadsheet);
   gaEnsureAdminInfrastructure_(spreadsheet, true);
@@ -223,6 +224,17 @@ function gaEnsureServiceColumns_() {
 /* Autentikasi dan peran                                                      */
 /* -------------------------------------------------------------------------- */
 
+// Setup is explicit; a web-app visitor must never bootstrap their own role.
+function gaRequireSetupOwner_(spreadsheet) {
+  const email = gaNormalizeEmail_(Session.getActiveUser().getEmail());
+  const effective = gaNormalizeEmail_(Session.getEffectiveUser().getEmail());
+  const owner = spreadsheet.getOwner();
+  const ownerEmail = owner ? gaNormalizeEmail_(owner.getEmail()) : '';
+  if (!email || email !== effective || !ownerEmail || email !== ownerEmail) {
+    throw new Error('FORBIDDEN|Setup hanya dapat dijalankan oleh pemilik spreadsheet.');
+  }
+}
+
 function gaCurrentUser_() {
   const activeEmail = Session.getActiveUser().getEmail();
   if (!activeEmail) {
@@ -230,27 +242,13 @@ function gaCurrentUser_() {
   }
   const email = gaNormalizeEmail_(activeEmail);
   const spreadsheet = gwSpreadsheet_();
-  let sheet = spreadsheet.getSheetByName(GA.SHEETS.admins);
-  if (!sheet || sheet.getLastRow() < 2) {
-    try {
-      gaEnsureAdminInfrastructure_(spreadsheet, true);
-      sheet = spreadsheet.getSheetByName(GA.SHEETS.admins);
-    } catch (ignore) {}
-  }
+  const sheet = spreadsheet.getSheetByName(GA.SHEETS.admins);
   if (!sheet || sheet.getLastRow() < 2) {
     throw new Error('ADMIN_NOT_READY|Jalankan setupAdminGalilea() dari editor Apps Script.');
   }
   const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 7).getDisplayValues();
-  let found = rows.filter(function (row) { return gaNormalizeEmail_(row[1]) === email; })[0];
+  const found = rows.filter(function (row) { return gaNormalizeEmail_(row[1]) === email; })[0];
   if (!found) {
-    const ownerEmail = gaNormalizeEmail_(Session.getEffectiveUser().getEmail());
-    if (email && email === ownerEmail) {
-      const now = new Date();
-      const name = gaDefaultAdminName_(email);
-      const id = gaId_('ADM');
-      sheet.appendRow([id, email, name, 'SUPERADMIN', 'AKTIF', now, now]);
-      return { id: id, email: email, name: name, role: 'SUPERADMIN', level: GA.ROLES.SUPERADMIN };
-    }
     throw new Error('ACCESS_DENIED|Akun ' + email + ' belum terdaftar sebagai pengelola website.');
   }
   if (String(found[4]).toUpperCase() !== 'AKTIF') {
@@ -545,21 +543,22 @@ function adminListEntity(entityKey) {
   if (key === 'schedule') return gaListSchedule_(spreadsheet, user);
   const definition = gaEntityDefinitions_()[key];
   if (!definition) throw new Error('Entitas admin tidak dikenali.');
-  gaEnsureEntityIds_(spreadsheet, key);
+  // Listing is read-only; run setupAdminGalilea explicitly for legacy ID migration.
   const sheet = spreadsheet.getSheetByName(definition.sheet);
   const records = [];
   if (sheet && sheet.getLastRow() > 1) {
     const width = gaEntityWidth_(definition);
-    const raw = sheet.getRange(2, 1, sheet.getLastRow() - 1, width).getValues();
-    const display = sheet.getRange(2, 1, sheet.getLastRow() - 1, width).getDisplayValues();
+    const readableWidth = Math.min(width, sheet.getMaxColumns());
+    const raw = sheet.getRange(2, 1, sheet.getLastRow() - 1, readableWidth).getValues();
+    const display = sheet.getRange(2, 1, sheet.getLastRow() - 1, readableWidth).getDisplayValues();
     display.forEach(function (row, index) {
       const id = gwClean_(row[definition.idColumn]);
-      if (!id) return;
+      if (!id && !row.some(function (cell) { return Boolean(gwClean_(cell)); })) return;
       const values = {};
       definition.fields.forEach(function (field) {
-        values[field.key] = field.type === 'date' ? gaDateInput_(raw[index][field.column], row[field.column]) : row[field.column];
+        values[field.key] = field.type === 'date' ? gaDateInput_(raw[index][field.column], row[field.column]) : (row[field.column] || '');
       });
-      records.push({ id: id, status: gwClean_(row[definition.statusColumn] || 'DRAFT').toUpperCase(), values: values, title: gaRecordTitle_(definition, values) });
+      records.push({ id: id, readOnly: !id, status: gwClean_(row[definition.statusColumn] || 'DRAFT').toUpperCase(), values: values, title: gaRecordTitle_(definition, values) });
     });
   }
   return {
@@ -572,7 +571,6 @@ function adminListEntity(entityKey) {
 }
 
 function gaListSettings_(spreadsheet, user) {
-  gwEnsureSettingsSheet_(spreadsheet);
   const settings = gwReadSettings_(spreadsheet);
   const excluded = /api[_-]?key|youtube_channel_id|analytics_id/i;
   const definitions = gwSettingDefinitions_().filter(function (row) { return !excluded.test(row[1]); });
@@ -838,6 +836,7 @@ function gaApplySetting_(spreadsheet, key, action, payload) {
 function gaApplySchedule_(spreadsheet, entityId, action, payload) {
   const sheet = gwChooseScheduleSheet_(spreadsheet);
   if (!sheet) throw new Error('Sheet jadwal aktif tidak ditemukan.');
+  if (sheet.getMaxColumns() < 12) sheet.insertColumnsAfter(sheet.getMaxColumns(), 12 - sheet.getMaxColumns());
   const locator = gaScheduleLocator_(sheet);
   if (action === 'DELETE') {
     const target = locator.records.filter(function (item) { return item.id === String(entityId); })[0];
@@ -876,7 +875,6 @@ function gaApplySchedule_(spreadsheet, entityId, action, payload) {
 
 function gaScheduleLocator_(sheet) {
   const rowCount = Math.max(1, sheet.getLastRow());
-  if (sheet.getMaxColumns() < 12) sheet.insertColumnsAfter(sheet.getMaxColumns(), 12 - sheet.getMaxColumns());
   const columnCount = Math.min(sheet.getMaxColumns(), Math.max(12, Math.min(20, sheet.getLastColumn())));
   const range = sheet.getRange(1, 1, rowCount, columnCount);
   const raw = range.getValues();
