@@ -2152,6 +2152,7 @@
         '<div class="dashboard-workbench">'+attentionSection +
         '<section class="editorial-metrics-section">' +
           '<div class="section-label">Ringkasan aktivitas</div>' +
+          (d.storage ? '<p>Media R2 · '+(d.storage.used/1e9).toFixed(2)+' / '+(d.storage.limit/1e9)+' GB'+(d.storage.warning?' · Hampir penuh, periksa penyimpanan.':'')+'</p>' : '') +
           '<div class="editorial-metrics-bar">' +
             metric('check', metricValue(d.pendingApprovals), 'Persetujuan', 'Menunggu review', loading) +
             '<div class="metric-divider"></div>' +
@@ -2884,7 +2885,7 @@ async function uploadMediaFile(file, targetKey) {
     window.mediaUploadStates[uploadId] = 'UPLOADING';
     statusEl.textContent = 'Mengunggah...';
     
-    const CHUNK_SIZE = Math.max(256 * 1024, Math.min(Number(initRes.chunkSize) || (2 * 1024 * 1024), 2 * 1024 * 1024));
+    const CHUNK_SIZE = Math.max(256 * 1024, Math.min(Number(initRes.chunkSize) || (2 * 1024 * 1024), 6 * 1024 * 1024));
     let offset = 0;
     let driveFileId = '';
 
