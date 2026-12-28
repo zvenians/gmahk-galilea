@@ -373,6 +373,7 @@ function adminGetDashboardSummary() {
   const health = gaHealthSources_(spreadsheet);
   return {
     dashboard: {
+      storage: typeof cfEnabled_ === 'function' && cfEnabled_() ? cfCall_('/usage',{}) : null,
       pendingApprovals: pendingApprovals,
       myDrafts: myDrafts,
       activeAnnouncements: publishedCount(spreadsheet.getSheetByName(GW.SHEETS.announcements), 5),
@@ -1175,6 +1176,7 @@ function gaGrantAdminAccess_(email, role, status) {
   };
   
   grant(DriveApp.getFileById(spreadsheet.getId()), 'spreadsheet utama', level >= GA.ROLES.EDITOR);
+  if (typeof cfEnabled_ === 'function' && cfEnabled_()) return warnings.join(' | ');
   if (level >= GA.ROLES.EDITOR) {
     try { grant(DriveApp.getFileById(gwEnsureServiceStore_().getId()), 'data layanan jemaat', true); }
     catch (error) { warnings.push('data layanan jemaat: ' + gwErrorMessage_(error)); }
@@ -1248,6 +1250,11 @@ function adminRunSystemAction(action) {
 }
 
 function gaCreateBackup_() {
+  if (typeof cfEnabled_ === 'function' && cfEnabled_()) {
+    const snapshot = cfNames_().map(name=>({name,rows:JSON.parse(cfCall_('/read',{name}).body)}));
+    const backup = DriveApp.createFile('Galilea-D1-'+Date.now()+'.json', JSON.stringify(snapshot), 'application/json');
+    return {ok:true,createdAt:gwFormatDateTime_(new Date()),spreadsheetUrl:backup.getUrl(),serviceUrl:''};
+  }
   const spreadsheet = gwSpreadsheet_();
   const stamp = Utilities.formatDate(new Date(), GW.TIMEZONE, 'yyyyMMdd-HHmmss');
   const copy = DriveApp.getFileById(spreadsheet.getId()).makeCopy('BACKUP Galilea ' + stamp);
@@ -1313,6 +1320,11 @@ function adminCreateMediaUploadSession(payload) {
   Object.keys(oldSessions).filter(function(key){return key.indexOf('GA_MEDIA_UPLOAD_')===0;}).forEach(function(key){
     try { if(Date.now()-JSON.parse(oldSessions[key]).createdAt>6*60*60*1000)uploadProperties.deleteProperty(key); } catch(ignore){uploadProperties.deleteProperty(key);}
   });
+  if (typeof cfEnabled_ === 'function' && cfEnabled_()) {
+    const session = cfStart_(safeName,mimeType,Number(data.size));
+    uploadProperties.setProperty('GA_MEDIA_UPLOAD_'+session.id, JSON.stringify(session));
+    return {ok:true,uploadId:session.id,chunkSize:session.partSize};
+  }
   const folder = gaImageFolder_();
   const folderId = folder.getId();
   const token = ScriptApp.getOAuthToken();
@@ -1379,6 +1391,7 @@ function adminUploadMediaChunk(payload) {
     throw new Error('Sesi upload sudah kedaluwarsa. Pilih ulang file.');
   }
 
+  if (session.cloudflare) return cfChunk_(session,data);
   if (session.fileId) return {ok:true, completed:true, fileId:session.fileId, nextOffset:session.size};
 
   if (data.recover === true) {
@@ -1459,6 +1472,15 @@ function adminFinalizeMediaUpload(payload) {
   const data = payload && typeof payload === 'object' ? payload : {};
   const fileId = String(data.fileId || '');
   if (!fileId) throw new Error('File ID kosong.');
+  if (typeof cfEnabled_ === 'function' && cfEnabled_()) {
+    const properties = PropertiesService.getUserProperties();
+    const session = JSON.parse(properties.getProperty('GA_MEDIA_UPLOAD_'+fileId) || '{}');
+    if (!session.cloudflare || session.id!==fileId) throw new Error('Sesi tidak valid.');
+    const info = cfInfo_(fileId);
+    gaAudit_(user,'UPLOAD_MEDIA','media',fileId,info.name);
+    properties.deleteProperty('GA_MEDIA_UPLOAD_'+fileId);
+    return info;
+  }
   let file;
   try {
     file = DriveApp.getFileById(fileId);

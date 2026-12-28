@@ -887,6 +887,7 @@ function gwUpgradeActivityPhotos_(spreadsheet) {
 }
 
 function gwFormatAdminSheet_(sheet, widths) {
+  if (sheet.cloudflare) return;
   sheet.setFrozenRows(1);
   sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), widths.length))
     .setBackground('#476452').setFontColor('#FFFFFF').setFontWeight('bold');
@@ -2496,8 +2497,8 @@ function getHymnalSong(number) {
 function getGalileaDownloadArchives() {
   const properties = PropertiesService.getScriptProperties();
   return {
-    bible: gwDownloadFileInfo_(properties.getProperty('GALILEA_BIBLE_PDF_ID'), 'Alkitab lengkap'),
-    hymnal: gwDownloadFileInfo_(properties.getProperty('GALILEA_HYMNAL_PDF_ID'), 'Lagu Sion lengkap')
+    bible: (typeof cfEnabled_ === 'function' && cfEnabled_() && properties.getProperty('CF_GALILEA_BIBLE_PDF_ID')) ? cfInfo_(properties.getProperty('CF_GALILEA_BIBLE_PDF_ID')) : gwDownloadFileInfo_(properties.getProperty('GALILEA_BIBLE_PDF_ID'), 'Alkitab lengkap'),
+    hymnal: (typeof cfEnabled_ === 'function' && cfEnabled_() && properties.getProperty('CF_GALILEA_HYMNAL_PDF_ID')) ? cfInfo_(properties.getProperty('CF_GALILEA_HYMNAL_PDF_ID')) : gwDownloadFileInfo_(properties.getProperty('GALILEA_HYMNAL_PDF_ID'), 'Lagu Sion lengkap')
   };
 }
 
@@ -2577,6 +2578,11 @@ function gwHtmlPdfBlob_(html, filename) {
 
 function gwSavePublicDownload_(blob, propertyName) {
   const properties = PropertiesService.getScriptProperties();
+  if (typeof cfEnabled_ === 'function' && cfEnabled_()) {
+    const info = cfUpload_(blob.getName(),blob.getContentType(),blob.getBytes());
+    properties.setProperty('CF_'+propertyName,info.id);
+    return info;
+  }
   const oldId = properties.getProperty(propertyName);
   if (oldId) { try { DriveApp.getFileById(oldId).setTrashed(true); } catch (ignore) {} }
   const folder = gwDownloadFolder_();
@@ -2619,6 +2625,11 @@ function gwHymnalSource_() {
 /* -------------------------------------------------------------------------- */
 
 function gwSpreadsheet_() {
+  const source = gwOriginalSpreadsheet_();
+  return typeof cfEnabled_ === 'function' && cfEnabled_() ? cfBook_(source) : source;
+}
+
+function gwOriginalSpreadsheet_() {
   const properties = PropertiesService.getScriptProperties();
   const storedId = properties.getProperty(GW.SPREADSHEET_PROPERTY);
   if (storedId) {
@@ -2651,6 +2662,7 @@ function gwEnsureServiceStore_() {
 }
 
 function gwServiceSheet_() {
+  if (typeof cfEnabled_ === 'function' && cfEnabled_()) return cfGet_(GW.SHEETS.services);
   const store = gwEnsureServiceStore_();
   let sheet = store.getSheetByName(GW.SHEETS.services);
   if (!sheet) {

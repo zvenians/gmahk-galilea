@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS content (
+  name TEXT PRIMARY KEY,
+  revision INTEGER NOT NULL DEFAULT 1,
+  body TEXT NOT NULL CHECK(json_valid(body))
+);
+CREATE TABLE IF NOT EXISTS media (
+  id TEXT PRIMARY KEY,
+  size INTEGER NOT NULL CHECK(size>0),
+  mime TEXT NOT NULL,
+  name TEXT NOT NULL,
+  upload TEXT,
+  parts TEXT NOT NULL DEFAULT '[]',
+  ready INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL
+);
