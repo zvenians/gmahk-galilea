@@ -4,9 +4,16 @@ import {createRequire} from 'node:module';
 import {dirname} from 'node:path';
 
 const root = new URL('../',import.meta.url);
+// Only the public viewer's scripts and styles belong in the build and its preview hash.
+export const viewerFiles = [
+  'viewer.js','viewer.css','visitor-ui.css','appearance.css','schedule-clock.js',
+  'hymnal-scores.js','hymnal-scores.css','page-turn.js','page-turn.css',
+  'sabbath-presentation.js','sabbath-presentation.css','sabbath-summary.js','sw.js'
+];
+
 export function previewRevision() {
   const hash = createHash('sha256');
-  const inputs = readdirSync(root).filter(name=>/\.(html|css|js)$/.test(name)).sort();
+  const inputs = ['index.html',...viewerFiles].sort();
   for (const file of inputs) hash.update(readFileSync(new URL(file,root)));
   const assets = new URL('assets/',root);
   for (const file of readdirSync(assets,{recursive:true,withFileTypes:true}).filter(entry=>entry.isFile()).sort((a,b)=>(a.parentPath+'/'+a.name).localeCompare(b.parentPath+'/'+b.name))) hash.update(readFileSync(file.parentPath+'/'+file.name));

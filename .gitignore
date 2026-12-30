@@ -1,4 +1,9 @@
 .vercel
+.clasp.json
+.clasprc.json
+/cloudflare/wrangler.jsonc
+/cloudflare/.wrangler/
+/cloudflare/.dev.vars
 .env
 .env.local
 node_modules
@@ -10,11 +15,15 @@ public-dist
 dist/
 build/
 coverage/
+playwright-report/
+test-results/
 .cache/
 .turbo/
 *.tsbuildinfo
 *.tmp
 *.bak
+*.orig
+*.rej
 Thumbs.db
 .env.*
 !.env.example

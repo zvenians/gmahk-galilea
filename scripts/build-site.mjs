@@ -1,15 +1,18 @@
-import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {cpSync,existsSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {previewRevision,sitePreview} from './social-preview.mjs';
+import {previewRevision,sitePreview,viewerFiles} from './social-preview.mjs';
 
 const root = new URL('../',import.meta.url);
 const output = new URL('public-dist/',root);
 rmSync(output,{recursive:true,force:true});
 mkdirSync(output,{recursive:true});
-for (const entry of readdirSync(root,{withFileTypes:true})) {
-  if (entry.isFile() && /\.(html|css|js|webmanifest|txt|xml)$/.test(entry.name)) cpSync(new URL(entry.name,root),new URL(entry.name,output));
+const publicEntries = [
+  ...viewerFiles,'manifest.webmanifest','robots.txt','sitemap.xml','assets','vendor',
+  'majelis-galilea/viewer/index.html'
+];
+for (const entry of publicEntries) {
+  cpSync(new URL(entry,root),new URL(entry,output),{recursive:true});
 }
-for (const directory of ['assets','vendor','majelis-galilea']) cpSync(new URL(directory,root),new URL(directory,output),{recursive:true});
 const revision = previewRevision();
 const imagePath = '/assets/social/galilea-'+revision+'.png';
 mkdirSync(new URL('assets/social/',output),{recursive:true});

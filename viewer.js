@@ -242,9 +242,6 @@
         if(diff>0&&diff<24*3600000){const hours=Math.floor(diff/3600000),minutes=Math.max(1,Math.round((diff%3600000)/60000));return {label:'Dimulai dalam '+(hours?hours+' jam ':'')+minutes+' menit',detail:(summary.dateLabel||'Hari ini')+' · '+(summary.time||'')};}
         return {label:summary.countdown||'Ibadah berikutnya',detail:(summary.dateLabel||'')+' · '+(summary.time||'')};
       }
-      function archiveYear(item){const match=String(item.dateLabel||item.date||item.createdAt||'').match(/20\d{2}/);return match?match[0]:'Lainnya';}
-      function archiveCategory(item){return String(item.category||item.location||'Umum').trim()||'Umum';}
-
       async function server(name, args, timeoutMs) {
         const controller = new AbortController();
         const timeout = Math.max(8000,Number(timeoutMs) || 22000);
@@ -867,11 +864,6 @@
         return '<article class="card next-card"><div class="next-cover"><span class="chip">' + esc(summary.countdown || 'MENDATANG') + '</span><h3>' + esc(summary.dateLabel) + '</h3><div class="meta"><span>' + icon('clock') + esc(summary.time || '09.00 WITA') + '</span></div></div><div class="next-details"><p class="eyebrow">Ringkasan ibadah terdekat' + (serviceCount?' · '+serviceCount+' bagian':'') + '</p>' + serviceBlocks + '<div class="button-row" style="margin-top:26px"><button class="btn primary" type="button" data-present-schedule-summary>' + icon('external') + 'Tampilkan ringkasan</button><button class="btn whatsapp" type="button" data-whatsapp-summary>' + brandIcon('whatsapp') + 'WhatsApp</button><button class="btn" type="button" data-share-summary>' + icon('share') + 'Bagikan lainnya</button></div></div></article>';
       }
 
-      function homeSummaryStrip(summary) {
-        const dateText = summary ? (summary.dateLabel + ' · ' + (summary.time || '09.00 WITA')) : 'Jadwal terdekat akan tampil dari spreadsheet';
-        return '<button class="schedule-portal" type="button" data-route="schedule"><span class="portal-icon">' + icon('calendar') + '</span><span><small class="eyebrow" style="margin-bottom:7px">Jadwal ibadah</small><strong>Buka ringkasan dan pembagian pelayanan</strong><span>' + esc(dateText) + '</span></span><span class="portal-arrow">' + icon('arrow') + '</span></button>';
-      }
-
       function renderHome() {
         const data = state.data, site = data.site;
         const announcements = data.announcements.slice(0,3);
@@ -1306,10 +1298,6 @@
           if ($('#bible-verse')) $('#bible-verse').value='';
           loadDownloadArchives();
         } catch (error) { if ($('#bible-content')) $('#bible-content').innerHTML = errorBox(error.message); }
-      }
-      function populateBibleBooks(testament) {
-        // Pemilih kitab sudah mengatur tampilan nama kitab.
-        void testament;
       }
       function syncBibleTestament() {
         $$('[data-bible-testament]').forEach(button => {

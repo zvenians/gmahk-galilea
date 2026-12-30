@@ -10,8 +10,7 @@
       "includeFiles": "public-dist/assets/social/current.png"
     },
     "api/admin.js": {
-      "maxDuration": 60,
-      "includeFiles": "apps-script-backend/Admins.html"
+      "maxDuration": 60
     },
     "api/gas.js": {
       "maxDuration": 60

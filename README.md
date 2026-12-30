@@ -146,6 +146,8 @@ The CI workflow is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Su
 
 The Vercel build creates `public-dist/`; it is generated output, not source to commit. Changes to visitor styles or scripts may require synchronized asset version references in `index.html` and the service worker's cache manifest. Test both online reloads and cached/offline states.
 
+Register new viewer scripts and styles in `viewerFiles` in [scripts/social-preview.mjs](scripts/social-preview.mjs). The [build script](scripts/build-site.mjs) publishes those files, the public assets, and the Majelis viewer page. Other files at the repository root and the separate Majelis deployment configuration stay out of the public directory.
+
 The share preview system generates site/article-specific Open Graph assets. Messaging platforms may continue using previously cached previews even after the site updates.
 
 Changes in `apps-script-backend/` require a **separate Apps Script release**. Merging to GitHub alone does not replace an Apps Script deployment. Production deployment should follow explicit review and approval.
