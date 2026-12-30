@@ -1,0 +1,8 @@
+{
+  "name": "galilea-storage",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "preview_urls": false,
+  "d1_databases": [{"binding":"DB","database_name":"galilea-content","database_id":"REPLACE_ME"}],
+  "r2_buckets": [{"binding":"MEDIA","bucket_name":"galilea-media"}]
+}

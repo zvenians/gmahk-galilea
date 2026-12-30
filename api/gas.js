@@ -1,3 +1,4 @@
+import {preferR2} from './_r2-media.js';
 import {appsScriptApiUrl} from './_apps-script.js';
 import {callAppsScript} from './_gas-transport.js';
 
@@ -609,6 +610,7 @@ export default async function handler(request, response) {
     }
 
     if (payload.data && typeof payload.data === 'object') {
+      if (method === 'getWebsiteData') await preferR2(payload.data);
       payload.data.copyright = '© Kevin Oloan Simatupang 2026';
     }
 
