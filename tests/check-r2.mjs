@@ -95,3 +95,5 @@ const fallback={gallery:[{imageUrl:src}]};
 await preferR2(fallback,()=>{throw Error('offline')});
 assert.equal(fallback.gallery[0].imageUrl,src);
 console.log('OK - public viewer mapping, restricted records, schedules and fallback');
+assert.equal(await preferR2({cacheRevision:'1'}),true);
+assert.equal(await preferR2(fallback,async()=>new Response('',{status:502})),false);

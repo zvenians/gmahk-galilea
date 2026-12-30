@@ -610,7 +610,11 @@ export default async function handler(request, response) {
     }
 
     if (payload.data && typeof payload.data === 'object') {
-      if (method === 'getWebsiteData') await preferR2(payload.data);
+      if (method === 'getWebsiteData') {
+        // Refresh existing browser caches once, including the lightweight revision check.
+        const ready = await preferR2(payload.data);
+        if (ready && payload.data.cacheRevision != null) payload.data.cacheRevision += ':r2-v1';
+      }
       payload.data.copyright = '© Kevin Oloan Simatupang 2026';
     }
 
