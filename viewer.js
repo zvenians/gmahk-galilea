@@ -1155,12 +1155,13 @@
       }
 
       function homeGallery(mediaClass) {
+        const photo = layout => '/assets/album/' + layout + '.webp?v=71-ibu';
         return '<picture class="' + mediaClass + '" aria-hidden="true">' +
-            '<source media="(max-width: 470px)" srcset="/assets/album/ponsel.webp">' +
-            '<source media="(max-width: 760px)" srcset="/assets/album/tablet.webp">' +
-            '<source media="(max-width: 1199px)" srcset="/assets/album/laptop.webp">' +
-            '<source media="(min-width: 1680px)" srcset="/assets/album/lebar.webp">' +
-            '<img src="/assets/album/desktop.webp" alt="" fetchpriority="high" decoding="async">' +
+            '<source media="(max-width: 470px)" srcset="' + photo('ponsel') + '">' +
+            '<source media="(max-width: 760px)" srcset="' + photo('tablet') + '">' +
+            '<source media="(max-width: 1199px)" srcset="' + photo('laptop') + '">' +
+            '<source media="(min-width: 1680px)" srcset="' + photo('lebar') + '">' +
+            '<img src="' + photo('desktop') + '" alt="" fetchpriority="high" decoding="async">' +
           '</picture>';
       }
 

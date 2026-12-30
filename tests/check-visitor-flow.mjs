@@ -83,9 +83,10 @@ async function noOverflow(label) {
 }
 
 try {
-  const albumRequested = page.waitForRequest('**/assets/album/desktop.webp');
+  const albumRequested = page.waitForRequest('**/assets/album/desktop.webp*');
   await page.goto(base,{waitUntil:'domcontentloaded'});
-  await albumRequested;
+  const albumUrl = new URL((await albumRequested).url());
+  assert.ok(albumUrl.searchParams.get('v'), 'The album needs its own cache version');
   // Hold the API past the former 650 ms cutoff, then delay only the photo.
   await page.waitForTimeout(850);
   const loader = page.locator('#loader');
@@ -260,13 +261,16 @@ try {
     const names=(await caches.keys()).filter(name=>name.startsWith('galilea-'));
     if (names.length!==1) throw new Error('Expected one active Galilea cache, found '+names.join(', '));
     const cache=await caches.open(names[0]);
-    return (await cache.keys()).map(request=>new URL(request.url).pathname);
+    return (await cache.keys()).map(request=>{
+      const url = new URL(request.url);
+      return url.pathname.startsWith('/assets/album/') ? url.pathname + url.search : url.pathname;
+    });
   });
   assert.ok(shell.includes('/viewer.js') && shell.includes('/viewer.css'),'New modules are available offline');
   assert.ok(shell.includes('/vendor/figtree-latin.woff2') && shell.includes('/vendor/jetbrains-mono-latin.woff2'),'Visitor fonts are available offline');
   assert.ok(shell.includes('/dens-ui.css'),'Shared components are available offline');
   for (const layout of ['ponsel','tablet','laptop','desktop','lebar']) {
-    assert.ok(shell.includes('/assets/album/'+layout+'.webp'), 'Offline album: '+layout);
+    assert.ok(shell.includes('/assets/album/'+layout+'.webp'+albumUrl.search), 'Offline album: '+layout);
   }
   await offlineContext.setOffline(true);
   await offlinePage.reload();
