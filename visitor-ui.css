@@ -310,8 +310,8 @@ button.hero-next { cursor: pointer; }
   }
   & .opening-title strong {
     margin: 5px 0 14px;
-    font: italic 400 clamp(4.5rem,9vw,7rem)/1 "Instrument Serif",Georgia,serif;
-    letter-spacing: -.02em;
+    font: 570 clamp(3.5rem,7vw,5.75rem)/1 Figtree,system-ui,sans-serif;
+    letter-spacing: -.045em;
   }
   & .opening-progress {
     width: 94px;
@@ -722,13 +722,6 @@ html[data-theme="dark"] :is(#main,#settings-dialog) :is(.tab,.segmented button,.
   }
 }
 /* Beranda. Judul berada di tengah galeri, tepat di atas foto bersama. */
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("/vendor/instrument-serif-italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
 #app .film-hero {
   display: block;
   min-height: 0;
@@ -831,12 +824,8 @@ html[data-theme="dark"] :is(#main,#settings-dialog) :is(.tab,.segmented button,.
     text-wrap: balance;
   }
   & h1:has(> span) {
-    font-family: "Instrument Serif", Georgia, serif;
-    font-style: italic;
-    font-weight: 400;
-    font-size: clamp(5rem,11.2vw,15.3rem);
-    letter-spacing: -.02em;
-    line-height: .94 !important;
+    font: 570 clamp(4rem,9vw,12rem)/1 var(--dens-sans);
+    letter-spacing: -.048em;
     margin: 0;
     text-shadow: 0 3px 16px #000a,0 0 .32em #fff4e328;
   }
@@ -1017,7 +1006,7 @@ html[data-theme="dark"] :is(#main,#settings-dialog) :is(.tab,.segmented button,.
 }
 @media (min-width:1680px) {
   #app .film-hero .film-hero-inner { min-height: 31vw; }
-  #app .film-hero h1:has(> span) { font-size: 9.6vw; }
+  #app .film-hero h1:has(> span) { font-size: 7.8vw; }
 }
 @media (min-width:761px) and (max-width:1199px) {
   #app .film-hero {
@@ -1050,7 +1039,7 @@ html[data-theme="dark"] :is(#main,#settings-dialog) :is(.tab,.segmented button,.
     & .visitor-welcome { max-width: 100%; }
     & .film-scene:has(.film-hero-lead) .film-hero-shade { background: linear-gradient(#08080aeb, #08080ac7 40%, #08080a30 65%, #08080ad9 82%); }
     & h1 { font-size: clamp(2rem,8.3vw,3rem); }
-    & h1:has(> span) { font-size: min(19vw,7.5rem); line-height: 1 !important; }
+    & h1:has(> span) { font-size: min(16vw,6.25rem); }
     & h1 > span { font-size: .625rem; margin: 0 0 .1rem; line-height: 1.4; }
     & h1 > span::before, & h1 > span::after { width: 1em; }
     & .film-hero-lead { font-size: .92rem; }
@@ -1375,7 +1364,7 @@ html[data-motion="reduced"] #main :is(.activity-film,.media-cover):hover img { t
     background: radial-gradient(ellipse at 98% -18%,var(--tone-500),transparent 64%),var(--dens-deep);
     box-shadow: var(--dens-bevel);
     & :is(span,small) { color: var(--tone-100); text-transform: uppercase; letter-spacing: .19em; font-size: .65rem; font-weight: 600; }
-    & strong { font: italic 400 3.5rem/1.08 "Instrument Serif",Georgia,serif; color: var(--tone-50) !important; }
+    & strong { font: 570 2.75rem/1.08 var(--dens-sans); letter-spacing: -.045em; color: var(--tone-50) !important; }
   }
   & #palette-status { margin: 12px 0 0; }
   & .palette-reset { font-size: .84rem; text-underline-offset: 3px; }
@@ -1384,7 +1373,7 @@ html[data-motion="reduced"] #main :is(.activity-film,.media-cover):hover img { t
   #settings-dialog {
     & .settings-grid { grid-template-columns: minmax(0,1fr); gap: 14px; }
     & .appearance-preview { padding: 12px; gap: 2px; margin-top: 12px; }
-    & .appearance-preview strong { font-size: 2.6rem; }
+    & .appearance-preview strong { font-size: 2.15rem; }
     & .preference-list { gap: 14px; }
   }
   :is(#search-dialog,#settings-dialog) .modal-head { padding: 10px 16px; }
@@ -1397,15 +1386,13 @@ html[data-motion="reduced"] #main :is(.activity-film,.media-cover):hover img { t
   :is(#search-dialog,#settings-dialog) .modal-head { padding-block: 6px; }
 }
 
-/* The central album, page titles and chapter openings share the Galilea lettering.
-   Keep the site controls and all reading text in the Dens sans family. */
+/* Shared layout for visitor pages and the footer. */
 :is(#app,#footer) {
   --edge: clamp(18px,4.7vw,88px);
   --shell: min(1344px,calc(100% - 2 * var(--edge)));
   --content-gap: clamp(18px,2vw,32px);
   --inset: clamp(20px,2.65vw,40px);
   --chapter-space: clamp(48px,6vw,96px);
-  --display: "Instrument Serif",Georgia,serif;
   overflow-wrap: break-word;
 }
 #main #app {
@@ -1422,8 +1409,8 @@ html[data-motion="reduced"] #main :is(.activity-film,.media-cover):hover img { t
     & h1 {
       margin: 0;
       max-width: 100%;
-      font: italic 400 clamp(3.25rem,6.45vw,6.65rem)/1.05 var(--display) !important;
-      letter-spacing: -.016em;
+      font: 590 clamp(2.6rem,5vw,5.25rem)/1.09 var(--dens-sans) !important;
+      letter-spacing: -.04em;
       text-transform: none;
       text-shadow: 0 2px 12px #0002;
     }
@@ -1568,7 +1555,7 @@ html[data-motion="reduced"] #main :is(.activity-film,.media-cover):hover img { t
   #main #app {
     & .visitor-arrival:not(.has-photo) .visitor-visit-details { grid-template-columns: 1fr; }
     & .page-head .shell > div { width: 98%; }
-    & .page-head h1 { font-size: clamp(3rem,8.6vw,4.6rem) !important; }
+    & .page-head h1 { font-size: clamp(2.25rem,7vw,3.7rem) !important; }
     & .page-head .lead { width: 100%; max-width: 44ch; margin-top: 15px; }
     & .page-head .eyebrow { margin-bottom: 13px; }
     & .community-story { grid-template-columns: 1fr; }
@@ -1657,8 +1644,8 @@ html[data-motion="reduced"] #main :is(.activity-film,.media-cover):hover img { t
   & .journal-stage, & .instagram-stage { padding-block: var(--chapter-space); }
   & .chapter-heading, & .instagram-stage-head { margin: 0 0 clamp(24px,2.6vw,40px); }
   & :is(.chapter-heading,.instagram-stage-head,.word-stage-heading) h2 {
-    font: italic 400 clamp(3rem,5.4vw,5.6rem)/1.06 var(--display) !important;
-    letter-spacing: -.015em;
+    font: 590 clamp(2.1rem,4.1vw,4.4rem)/1.1 var(--dens-sans) !important;
+    letter-spacing: -.038em;
     margin: 0;
   }
   & .word-stage {
@@ -1735,8 +1722,8 @@ html[data-motion="reduced"] #main :is(.activity-film,.media-cover):hover img { t
   }
 }
 #footer .footer-callout-copy h2 {
-  font: italic 400 clamp(2.8rem,5.2vw,5rem)/1.1 var(--display);
-  letter-spacing: -.01em;
+  font: 590 clamp(2.1rem,4vw,4rem)/1.12 var(--dens-sans);
+  letter-spacing: -.038em;
   margin: 12px 0;
 }
 #footer :is(.footer-link,.footer-tools button,.footer-social a) { min-height: 44px; }

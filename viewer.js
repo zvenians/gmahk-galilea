@@ -45,7 +45,6 @@
           let timer;
           const ready = Promise.allSettled([
             photo.decode?.(),
-            document.fonts?.load('italic 80px "Instrument Serif"'),
             document.fonts?.load('500 16px Figtree')
           ]);
           await Promise.race([ready,new Promise(resolve => { timer = setTimeout(resolve,2200); })]);
