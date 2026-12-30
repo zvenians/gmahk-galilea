@@ -70,7 +70,7 @@
   <link rel="stylesheet" href="/page-turn.css?v=31-pixel">
   <link rel="stylesheet" href="/hymnal-scores.css?v=34-pdf4">
   <link rel="stylesheet" href="/dens-ui.css?v=1">
-  <link rel="stylesheet" href="/visitor-ui.css?v=51-tengah">
+  <link rel="stylesheet" href="/visitor-ui.css?v=52-cinema">
   <link rel="stylesheet" href="/appearance.css?v=48-visitor">
   <link rel="stylesheet" href="/sabbath-presentation.css?v=44">
 </head>
@@ -118,16 +118,11 @@
 
   <a class="skip-link" href="#main">Lewati ke isi utama</a>
   <div class="loader" id="loader" role="status" aria-live="polite">
-    <div class="opening-sanctuary">
-      <div class="sanctuary-scene" aria-hidden="true">
-        <span class="sanctuary-door door-left"><i></i><i></i><i></i></span>
-        <span class="sanctuary-door door-right"><i></i><i></i><i></i></span>
-        <span class="sanctuary-glow"></span>
-        <span class="sanctuary-cross"></span>
-        <span class="sanctuary-floor"></span>
-        <span class="light-dust dust-one"></span><span class="light-dust dust-two"></span><span class="light-dust dust-three"></span>
-      </div>
+    <div class="opening-sanctuary" translate="no">
       <div class="opening-title"><span>GMAHK</span><strong>Galilea</strong><small>Balikpapan</small></div>
+      <span class="opening-progress" aria-hidden="true"></span>
+      <span class="sr-only">Memuat informasi jemaat…</span>
+      <div id="startup-retry" hidden>Informasi jemaat masih dimuat. <button type="button" onclick="location.reload()">Muat ulang</button></div>
     </div>
   </div>
 
@@ -156,7 +151,7 @@
   </header>
 
   <noscript><style>#loader{display:none!important}</style></noscript>
-  <main id="main" tabindex="-1"><div id="app" class="view"><section class="section"><div class="shell"><h1>GMAHK Galilea Balikpapan</h1><p>Website resmi jemaat untuk jadwal ibadah, Agenda dan Pengumuman, Sekolah Sabat, Alkitab, Lagu Sion, warta digital, dan informasi pelayanan di Balikpapan.</p><p>Alamat: Jl. Mulawarman Gg. Sumber Rejeki RT.15 No.11, Balikpapan, Kalimantan Timur.</p><noscript><p>Aktifkan JavaScript untuk membuka seluruh fitur website.</p></noscript></div></section></div></main>
+  <main id="main" tabindex="-1"><div id="app" class="view"><section class="section" data-startup-loading><div class="shell"><h1>GMAHK Galilea Balikpapan</h1><p>Website resmi jemaat untuk jadwal ibadah, Agenda dan Pengumuman, Sekolah Sabat, Alkitab, Lagu Sion, warta digital, dan informasi pelayanan di Balikpapan.</p><p>Alamat: Jl. Mulawarman Gg. Sumber Rejeki RT.15 No.11, Balikpapan, Kalimantan Timur.</p><noscript><p>Aktifkan JavaScript untuk membuka seluruh fitur website.</p></noscript></div></section></div></main>
 
   <footer class="site-footer" id="footer">
     <span class="footer-crossbar" aria-hidden="true"></span>
@@ -208,7 +203,7 @@
   <script src="/hymnal-scores.js?v=34-pdf4" defer></script>
   <script src="/sabbath-summary.js?v=43-summary" defer></script>
   <script src="/sabbath-presentation.js?v=43-summary" defer></script>
-  <script src="/viewer.js?v=58-album" defer></script>
+  <script src="/viewer.js?v=59-cinema" defer></script>
   <script src="/vendor/page-flip-2.0.7.js?v=24-fold" defer></script>
   <script src="/page-turn.js?v=31-pixel" defer></script>
 </body>

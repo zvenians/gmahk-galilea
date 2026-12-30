@@ -19,23 +19,44 @@
           try { window.localStorage.removeItem(key); } catch (_) {}
         }
       };
-      function releaseStartupLoader(message) {
-        const loader = document.getElementById('loader');
-        if (!loader) return;
-        loader.classList.add('hidden');
-        if (!message) return;
-        const app = document.getElementById('app');
-        if (app && (!app.childElementCount || app.querySelector('[data-startup-loading]'))) app.innerHTML = '<section class="view" style="min-height:72vh;display:grid;place-items:center;padding:140px 28px 40px"><div style="max-width:680px;text-align:center"><h1 style="margin-bottom:14px">Informasi jemaat belum terhubung.</h1><p style="color:var(--text-soft)">' + String(message).replace(/[&<>]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]}) + '</p><button class="btn primary" type="button" onclick="location.reload()">Coba muat ulang</button></div></section>';
+      // Mulai memuat satu ukuran galeri sambil menunggu data jemaat.
+      if (!location.hash || location.hash === '#home') {
+        document.getElementById('loader')?.insertAdjacentHTML('afterbegin',homeGallery('opening-media'));
       }
-      const startupGuard = window.setTimeout(function () {
-        releaseStartupLoader('Koneksi ke data gereja membutuhkan waktu lebih lama dari biasanya. Silakan muat ulang halaman.');
+      const startupGuard = window.setTimeout(() => {
+        const retry = document.getElementById('startup-retry');
+        if (retry) retry.hidden = false;
       },8000);
-      window.setTimeout(function () {
+
+      let pendingHero;
+      async function releaseStartupLoader(message) {
+        const loader = document.getElementById('loader');
+        if (!loader || loader.classList.contains('hidden')) return;
+        clearTimeout(startupGuard);
         const app = document.getElementById('app');
-        if (app && !app.childElementCount) app.innerHTML = '<section class="section" data-startup-loading style="padding-top:140px"><div class="shell">' + loadingBox('Memuat informasi jemaat','Anda tetap bisa membuka menu sambil menunggu.') + '</div></section>';
-        releaseStartupLoader();
-      },safeStorage.get('galilea:visited','') ? 0 : 650);
-      safeStorage.set('galilea:visited','1');
+        if (app?.querySelector('[data-startup-loading]')) {
+          app.innerHTML = startupFailureHtml({message});
+        }
+        const photo = app?.querySelector('.film-hero-media img');
+        if (photo && !message) {
+          if (pendingHero === photo) return;
+          pendingHero = photo;
+          // Batasi waktu tunggu kalau gambar atau font tidak bisa dimuat.
+          let timer;
+          const ready = Promise.allSettled([
+            photo.decode?.(),
+            document.fonts?.load('italic 80px "Instrument Serif"'),
+            document.fonts?.load('500 16px Figtree')
+          ]);
+          await Promise.race([ready,new Promise(resolve => { timer = setTimeout(resolve,2200); })]);
+          clearTimeout(timer);
+          if (pendingHero !== photo) return;
+        }
+        pendingHero = null;
+        loader.classList.add('hidden');
+        setTimeout(() => loader.querySelector('.opening-media')?.remove(),500);
+      }
+
       window.addEventListener('error',function (event) { releaseStartupLoader(event.message || 'Terjadi gangguan saat membuka viewer.'); });
       window.addEventListener('unhandledrejection',function (event) {
         const reason = event.reason && event.reason.message ? event.reason.message : 'Permintaan data belum berhasil.';
@@ -1133,6 +1154,16 @@
         },{passive:true});
       }
 
+      function homeGallery(mediaClass) {
+        return '<picture class="' + mediaClass + '" aria-hidden="true">' +
+            '<source media="(max-width: 470px)" srcset="/assets/album/ponsel.webp">' +
+            '<source media="(max-width: 760px)" srcset="/assets/album/tablet.webp">' +
+            '<source media="(max-width: 1199px)" srcset="/assets/album/laptop.webp">' +
+            '<source media="(min-width: 1680px)" srcset="/assets/album/lebar.webp">' +
+            '<img src="/assets/album/desktop.webp" alt="" fetchpriority="high" decoding="async">' +
+          '</picture>';
+      }
+
       function renderHome() {
         const data = state.data, site = data.site;
         const announcements = data.announcements.slice(0,3);
@@ -1154,13 +1185,7 @@
           : '<div class="hero-next"><span class="hero-next-icon">'+icon('calendar')+'</span><span><small>Ibadah terdekat</small><strong>Jadwal belum tersedia.</strong></span></div>';
 
         return '<section class="film-hero"><div class="film-scene">' +
-          '<picture class="film-hero-media" aria-hidden="true">' +
-            '<source media="(max-width: 470px)" srcset="/assets/album/ponsel.webp">' +
-            '<source media="(max-width: 760px)" srcset="/assets/album/tablet.webp">' +
-            '<source media="(max-width: 1199px)" srcset="/assets/album/laptop.webp">' +
-            '<source media="(min-width: 1680px)" srcset="/assets/album/lebar.webp">' +
-            '<img src="/assets/album/desktop.webp" alt="" fetchpriority="high" decoding="async">' +
-          '</picture>' +
+          homeGallery('film-hero-media') +
           '<div class="film-hero-shade" aria-hidden="true"></div>' +
           '<div class="film-hero-inner"><div class="film-topline"><p class="film-kicker">' + esc(visitorText(site, 'tagline')) + '</p>' +
           '<div class="film-greeting"><strong>' + esc(formatGreeting()) + ', ' + esc(site.greeting_audience || 'Jemaat Galilea') + '.</strong><span>' + esc(currentDateLabel()) + '</span></div></div>' +

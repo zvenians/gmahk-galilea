@@ -23,6 +23,8 @@ const context = await browser.newContext({viewport:{width:1440,height:1000},serv
 const page = await context.newPage();
 const errors = [];
 const requests = [];
+const firstData = Promise.withResolvers();
+const firstPhoto = Promise.withResolvers();
 let submitCount = 0;
 let serviceFails = false;
 let searchFails = false;
@@ -32,6 +34,7 @@ fixture.activities.slice(0,3).forEach((item,index)=>item.coverUrl=coverUrl(index
 page.on('pageerror',error=>errors.push(error.message));
 await page.route('**/*',async route=>{
   const url = new URL(route.request().url());
+  if (url.pathname.startsWith('/assets/album/')) await firstPhoto.promise;
   if (url.hostname === 'photos.example.test') {
     if (url.pathname === '/2.webp') return route.abort();
     return route.fulfill({path:path.join(root,'assets/presentation/schedule.webp')});
@@ -39,6 +42,7 @@ await page.route('**/*',async route=>{
   if (url.pathname === '/api/gas') {
     const {method,args} = route.request().postDataJSON();
     requests.push(method);
+    if (method === 'getWebsiteData') await firstData.promise;
     let data = {};
     if (method === 'getWebsiteData') data = args[0]?.revisionOnly?{cacheRevision:'test-1',dayKey:fixture.dayKey}:fixture;
     if (method === 'getDailyDevotional') data = {format:'text',requestedDate:args[0],title:'Renungan uji',todayLabel:args[0],contentHtml:'<p>Teks untuk pengujian.</p>'};
@@ -79,7 +83,25 @@ async function noOverflow(label) {
 }
 
 try {
-  await visit('home');
+  const albumRequested = page.waitForRequest('**/assets/album/desktop.webp');
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await albumRequested;
+  // Hold the API past the former 650 ms cutoff, then delay only the photo.
+  await page.waitForTimeout(850);
+  const loader = page.locator('#loader');
+  assert.ok(await loader.isVisible(), 'Keep the intro visible while waiting for data');
+  assert.equal(await page.locator('#app [data-startup-loading]').isVisible(),false);
+  assert.equal(await page.locator('.notch').isVisible(),false);
+  firstData.resolve();
+  const photo = page.locator('.film-hero-media img');
+  await photo.waitFor({state:'attached'});
+  assert.equal(await photo.evaluate(img=>img.complete),false);
+  assert.ok(await loader.isVisible(), 'Do not reveal an empty gallery');
+  firstPhoto.resolve();
+  await loader.waitFor({state:'hidden'});
+  assert.ok(await photo.evaluate(img=>img.complete && img.naturalWidth>0));
+  assert.ok(await page.locator('.notch').isVisible());
+  console.log('PASS: slow first visit, parallel photo request and stable gallery reveal.');
   assert.ok((await page.locator('.hero-next').textContent()).includes('WITA'));
   assert.ok((await page.locator('.hero-next').boundingBox()).y < 650,'Date visible near the opening');
   assert.equal(await page.locator('.visitor-welcome button').count(),0,'Keep shortcuts separate from the welcome title');
