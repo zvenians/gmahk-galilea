@@ -118,14 +118,6 @@ html[data-palette] :is(.activity-film-copy,.visitor-story-copy,.hero-next,.foote
 html[data-palette] .visitor-story { background:var(--tone-800); border-color:var(--tone-500); }
 html[data-palette] :is(.visitor-story-copy small,.hero-next .icon) { color:var(--tone-300); }
 html[data-palette] .activity-film-copy :is(p,.film-meta) { color:var(--tone-100); }
-html[data-palette] :is(.header-row,.mobile-panel) { background:var(--tone-800)!important; border-color:var(--tone-500)!important; }
-html[data-palette] .header-row :is(.brand-tagline,.brand-name) { color:var(--tone-50)!important; }
-html[data-palette] :is(.header-row,.mobile-panel) :is(.icon-button,.language-switcher,.mobile-nav button,.mobile-nav-icon) {
-  color:var(--tone-50)!important; background:var(--tone-700)!important; border-color:var(--tone-300)!important;
-}
-html[data-palette] .header-row .mobile-toggle { color:var(--tone-900)!important; background:var(--tone-50)!important; }
-html[data-palette] :is(.header-row,.mobile-panel) :focus-visible { outline-color:var(--tone-300); }
-html[data-palette] .mobile-nav button:is(:hover,.active) { background:var(--tone-600)!important; }
 html[data-palette] :is(.nav-link.active,.segmented button.active,.tab.active) { background:var(--control-primary)!important; color:var(--control-on-primary)!important; }
 html[data-palette] :is(.reader-video,.media-cover,.media-unavailable,.loader,.photo-dialog) { background:var(--tone-900); color:var(--tone-100); }
 html[data-palette] ::selection { color:var(--tone-50); background:var(--tone-700); }
@@ -239,22 +231,261 @@ html[data-palette] #presentation-shell[data-presentation-type="welcome"].is-proj
   .palette-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
-/* Panel menu menjadi bagian dari bingkai navbar. */
-html[data-palette] .navigation-surface { width:min(1220px,calc(100% - 32px)); margin:0 auto; overflow:hidden; border:1px solid var(--tone-500); border-radius:36px; background:var(--tone-800); box-shadow:0 12px 32px #0002; transition:border-radius .28s ease; }
-html[data-palette] .site-header .navigation-surface .header-row { width:100%!important; max-width:none!important; margin:0; border:0!important; border-radius:0!important; box-shadow:none!important; }
-html[data-palette].mobile-menu-open .navigation-surface { border-radius:28px; }
-html[data-palette] .site-header #mobile-panel { position:relative!important; inset:auto!important; z-index:auto!important; width:100%; height:auto!important; max-height:0!important; padding:0!important; border:0!important; clip-path:none!important; transform:none!important; visibility:hidden!important; opacity:1!important; overflow:auto!important; transition:max-height .38s cubic-bezier(.22,.7,.2,1),visibility .38s!important; }
-html[data-palette] .site-header #mobile-panel.open { max-height:min(72dvh,760px)!important; visibility:visible!important; }
-html[data-palette] #mobile-panel::before { display:none; }
-html[data-palette] #mobile-panel .mobile-nav { padding:24px 24px 32px!important; border-top:1px solid var(--tone-500); gap:28px; }
-html[data-palette] #mobile-panel .mobile-nav::before { display:none; }
-html[data-palette] #mobile-panel .mobile-nav button { min-height:60px; }
-html[data-palette] #mobile-panel .mobile-nav-copy strong { white-space:normal; overflow-wrap:anywhere; }
-@media(max-width:600px) {
-  html[data-palette] .navigation-surface { width:calc(100% - 12px); }
-  html[data-palette] #mobile-panel .mobile-nav { padding:18px 12px 24px!important; }
+/* Lekukan menyatu dengan tepi layar, lalu membuka dari tengah. */
+.notch {
+  --notch-bg: color-mix(in srgb,var(--tone-900) 48%,#040707);
+  --shoulder: 29px;
+  --curve: 0 0 38px 38px / 0 0 31px 31px;
+  --compact: 274px;
+  --expanded: min(1040px,calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  --safe: env(safe-area-inset-top,0px);
+  --ease-notch: cubic-bezier(.25,.75,.15,1);
+  position: fixed;
+  inset: 0 0 auto;
+  width: min(var(--compact),var(--expanded));
+  margin-inline: auto;
+  z-index: 120;
+  color: var(--tone-50);
 }
-@media(prefers-reduced-motion:reduce) {
-  html[data-palette] .navigation-surface,html[data-palette] .site-header #mobile-panel { transition:none!important; }
+.notch::before, .notch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: var(--shoulder);
+  height: 23px;
+  background: radial-gradient(ellipse 100% 100% at 0 100%,transparent 96%,var(--notch-bg) 100%);
+  pointer-events: none;
 }
-html[data-motion="reduced"] .navigation-surface,html[data-motion="reduced"] .site-header #mobile-panel { transition:none!important; }
+.notch::before { right: 100%; }
+.notch::after { left: 100%; transform: scaleX(-1); }
+.notch-frame {
+  overflow: hidden;
+  background: var(--notch-bg);
+  border-radius: var(--curve);
+  box-shadow: 0 1px 0 #ffffff21,0 8px 24px #0003;
+}
+.notch button { border: 0; cursor: pointer; }
+.notch-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: calc(54px + var(--safe));
+  padding: var(--safe) 26px 2px 21px;
+  color: inherit;
+  background: var(--notch-bg);
+  font-size: 14px;
+  line-height: 1.2;
+}
+.notch-name, .notch-action { display: flex; align-items: center; white-space: nowrap; }
+.notch-name { font-weight: 650; gap: 8px; }
+.notch-name img { object-fit: contain; filter: contrast(1.25); mix-blend-mode: lighten; }
+.notch-action { min-width: 0; gap: 6px; color: var(--tone-300); font-size: 14px; font-weight: 500; }
+.notch-toggle[aria-expanded="false"] .notch-action { padding-left: 16px; border-left: 1px solid #ffffff24; }
+.notch-action .menu-label { font: inherit; letter-spacing: normal; text-transform: none; overflow: hidden; text-overflow: ellipsis; }
+.notch-action .icon { width: 16px; height: 16px; flex: none; }
+.notch-close, .mobile-menu-open .notch-action .menu-label { display: none; }
+.mobile-menu-open .notch-close { display: block; }
+.mobile-menu-open .notch-action .icon { transform: rotate(180deg); }
+.mobile-menu-open .notch { width: var(--expanded); }
+.mobile-menu-open .notch-frame { border-radius: 0 0 42px 42px; }
+.notch-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 119;
+  background: #010a0794;
+  opacity: 0;
+  pointer-events: none;
+}
+.mobile-menu-open .notch-shade { opacity: 1; pointer-events: auto; }
+body.is-presenting :is(.notch,.notch-shade) { display: none; }
+.notch-panel { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: 0fr; visibility: hidden; }
+.notch-panel.open { grid-template-rows: 1fr; visibility: visible; }
+.notch-body {
+  min-height: 0;
+  width: var(--expanded);
+  max-height: calc(100dvh - var(--safe) - env(safe-area-inset-bottom) - 72px);
+  justify-self: center;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tone-500) transparent;
+  opacity: 0;
+  transform: translateY(-12px) scale(.985);
+  transform-origin: center top;
+}
+.notch-panel.open .notch-body { opacity: 1; transform: none; }
+/* Dens-UI 0.2.0, Sidebar dan Button — github.com/zvenians/dens-ui
+   Token dibatasi pada isi notch. Lisensi MIT di vendor/dens-ui-LICENSE.txt. */
+.notch-sheet {
+  --sidebar: var(--bg);
+  --sidebar-foreground: var(--page-text);
+  --sidebar-primary: var(--control-primary);
+  --sidebar-accent: var(--surface);
+  --sidebar-border: var(--line);
+  --sidebar-muted: var(--page-muted);
+  --sidebar-soft: var(--surface-soft);
+  --sidebar-soft-ink: var(--page-text);
+  --sidebar-shadow: 0 1px 2px #0f17160f,0 4px 12px -6px #0f171629;
+  margin: 0 9px 9px;
+  border-radius: 28px;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+  box-shadow: inset 0 0 0 1px var(--sidebar-border);
+}
+[data-theme="dark"] .notch-sheet {
+  --sidebar-accent: var(--tone-800);
+  --sidebar-shadow: 0 1px 3px #0003;
+}
+.notch-nav {
+  display: grid;
+  grid-template-columns: 1fr 1.22fr 1.06fr 1fr;
+  gap: 18px;
+  padding: 24px 18px 20px;
+}
+.notch-nav [data-slot="sidebar-section"] { min-width: 0; }
+.notch-nav section > div { display: grid; gap: 2px; }
+.notch-nav h2 {
+  margin: 0 0 10px 12px;
+  font: 600 .76rem/1.4 ui-monospace,Consolas,monospace;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--sidebar-muted);
+}
+.notch-nav button, .notch-tools button, .notch-language {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  gap: 10px;
+  padding: 8px 12px;
+  background: transparent;
+  font-size: .9rem;
+  line-height: 1.35;
+  font-weight: 500;
+  text-align: left;
+}
+.notch-nav [data-slot="sidebar-item"] {
+  width: 100%;
+  color: color-mix(in srgb,var(--sidebar-foreground) 78%,transparent);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.notch-nav .icon, .notch-tools .icon { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.8; }
+.notch-nav [data-active="true"] {
+  color: var(--sidebar-foreground);
+  background: var(--sidebar-accent);
+  font-weight: 650;
+  box-shadow: var(--sidebar-shadow);
+}
+.notch-nav [data-active="true"] .icon { color: var(--sidebar-primary); }
+.notch-nav [data-active="true"]::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  margin: 0 4px 3px auto;
+  border: solid var(--sidebar-primary);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+  flex: none;
+}
+.notch-sheet :focus-visible { outline: 2px solid var(--sidebar-primary); outline-offset: -2px; }
+.notch .notch-toggle:focus-visible { outline: none; }
+.notch-toggle:focus-visible .notch-action {
+  border-radius: 7px;
+  outline: 2px solid var(--tone-300);
+  outline-offset: 6px;
+}
+.notch-tools {
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 18px;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--sidebar-border);
+}
+.notch-tools #header-tagline { margin-right: auto; color: var(--sidebar-muted); font-size: .82rem; overflow-wrap: anywhere; }
+.notch-tools [data-slot="button"], .notch-tools #theme-button, .notch-language {
+  display: flex !important;
+  justify-content: center;
+  color: inherit;
+  border-radius: 999px;
+  gap: 8px;
+  font-size: .85rem;
+  font-weight: 600;
+  min-width: 44px;
+}
+.notch-tools .search-trigger[data-slot] { background: var(--sidebar-soft); color: var(--sidebar-soft-ink); padding-inline: 16px; }
+.notch-language { position: relative; padding: 0; }
+.notch-language .icon { left: 8px; position: absolute; pointer-events: none; }
+.notch-language #language-select {
+  min-height: 44px; width: auto; min-width: 82px; padding: 0 2px 0 32px;
+  border: 0; background: transparent !important; color: inherit !important; font: inherit;
+  cursor: pointer; box-shadow: none; border-radius: inherit;
+}
+.notch-language option { color: var(--sidebar-foreground); background: var(--sidebar); }
+@media(max-width:960px) {
+  .notch-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-height:540px),(max-width:620px) {
+  .notch-sheet { display: flex; flex-direction: column; }
+  .notch-tools { order: -1; border-top: 0; border-bottom: 1px solid var(--sidebar-border); padding-block: 6px; }
+  .notch-tools #header-tagline { display: none; }
+}
+@media(max-width:620px) {
+  .notch { --shoulder: 23px; --compact: 244px; --expanded: calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)); --curve: 0 0 31px 31px / 0 0 26px 26px; }
+  .notch-toggle { padding-inline: 16px 19px; height: calc(49px + var(--safe)); font-size: 13px; }
+  .notch-name { gap: 6px; }
+  .notch-action { gap: 5px; font-size: 13px; }
+  .mobile-menu-open .notch-frame { border-radius: 0 0 32px 32px; }
+  .notch-sheet { margin: 0 6px 6px; border-radius: 23px; }
+  .notch-nav { grid-template-columns: 1fr; gap: 18px; padding: 18px 10px 20px; }
+  .notch-nav section > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .notch-nav h2 { margin: 0 8px 6px; font-size: .73rem; }
+  .notch-nav button { gap: 7px; padding: 8px; font-size: .84rem; }
+  .notch-tools { margin-inline: 8px; gap: 2px; flex-wrap: wrap; }
+  .notch-tools button, .notch-tools .search-trigger[data-slot] { padding-inline: 8px; }
+}
+@media(max-width:365px) {
+  .notch-nav { padding-inline: 6px; }
+  .notch-nav button { font-size: .8rem; gap: 5px; padding-inline: 6px; }
+  .notch-tools { margin-inline: 4px; }
+  .notch-tools [data-slot="button"], .notch-tools .search-trigger[data-slot] { gap: 4px; padding-inline: 5px; font-size: .79rem; }
+}
+@media(hover:hover) and (pointer:fine) {
+  .notch-toggle:hover .notch-action { color: var(--tone-50); }
+  .notch-nav button:not([aria-current]):hover, .notch-tools :is(button,.notch-language):hover {
+    color: var(--sidebar-foreground);
+    background: color-mix(in srgb,var(--sidebar-accent) 75%,transparent);
+    box-shadow: var(--sidebar-shadow);
+  }
+  .notch-nav button:hover .icon { color: var(--sidebar-primary); }
+  .notch-tools .search-trigger[data-slot]:hover { background: color-mix(in srgb,var(--sidebar-soft) 75%,transparent); color: var(--sidebar-soft-ink); }
+}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-motion="full"] {
+    & .notch { transition: width .29s var(--ease-notch); }
+    &.mobile-menu-open .notch { transition-duration: .35s; }
+    & .notch-frame { transition: border-radius .32s ease,padding-bottom .22s var(--ease-notch); }
+    & .notch-action { transition: color .16s ease; }
+    & .notch-action .icon { transition: transform .24s var(--ease-notch),translate .18s ease; }
+    & .notch-panel { transition: grid-template-rows .26s var(--ease-notch),visibility .26s; }
+    & .notch-panel.open { transition: grid-template-rows .36s .03s var(--ease-notch),visibility 0s; }
+    & .notch-body { transition: opacity .12s ease,transform .21s var(--ease-notch); }
+    & .notch-panel.open .notch-body { transition: opacity .2s .1s ease,transform .27s .1s var(--ease-notch); }
+    & .notch-shade { transition: opacity .26s ease; }
+    & .notch-nav button, & .notch-tools button, & .notch-language {
+      transition: background-color .15s ease-out,color .15s ease-out,box-shadow .15s ease-out,translate .15s ease-out;
+    }
+    & .notch-sheet button:active { translate: 0 1px; }
+    & .notch-nav .icon, & .notch-tools .icon { transition: translate .16s ease; }
+    @media(hover:hover) and (pointer:fine) {
+      &:not(.mobile-menu-open) .notch:hover { width: min(calc(var(--compact) + 12px),var(--expanded)); }
+      &:not(.mobile-menu-open) .notch:hover .notch-frame { padding-bottom: 3px; }
+      & .notch-toggle[aria-expanded="false"]:hover .icon { translate: 0 3px; }
+      & .notch-toggle[aria-expanded="true"]:hover .icon { translate: 0 -2px; }
+      & .notch-nav button:hover .icon { translate: 2px 0; }
+      & .notch-tools :is(button,.notch-language):hover .icon { translate: 0 -2px; }
+    }
+  }
+}

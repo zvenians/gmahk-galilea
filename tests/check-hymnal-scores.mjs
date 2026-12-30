@@ -90,6 +90,6 @@ retry.window.GalileaHymnalScores.destroy();retry.dom.window.close();
 const index=readViewerSource();
 assert.match(index, /'hymnal-scores': renderHymnalScores/);
 assert.match(index, /state.route === 'hymnal-scores'\) loadHymnalScores/);
-assert.match(index,/\['hymnal-scores','file','Lagu Sion \(Partiture\)'/);
+assert.match(index,/\['hymnal-scores','file','Partitur Lagu Sion'/);
 assert.match(fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8'),/hymnal-scores.js\?v=34-pdf4/);
 console.log('Hymnal scores: search, empty states, PDF validation, storage/reload, quota fallback, isolated songs, race cleanup and safe lyrics PASS');

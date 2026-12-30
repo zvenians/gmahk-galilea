@@ -9,7 +9,7 @@
     "check:appearance": "node tests/check-appearance.mjs",
     "check:sabbath": "node tests/check-sabbath-presentation.mjs",
     "dev": "vercel dev",
-    "check:visitor": "node tests/check-visitor-flow.mjs",
+    "check:visitor": "node tests/check-visitor-flow.mjs && node tests/check-visitor-motion.mjs",
     "check:scores": "node tests/check-hymnal-scores.mjs",
     "check:admin-ui": "node tests/check-admin-editor.mjs && node tests/check-admin-interactions.mjs",
     "check": "node tests/check-admin-access-regression.mjs && npm run check:admin-ui && node tests/check-hymnal-scores.mjs && node tests/check-admin-viewer-sync.mjs && node tests/check-news.mjs && node tests/check-admin-media.mjs && node tests/check-admin-control-center.mjs && node tests/check-activities-viewer.mjs && node tests/check-project.mjs && node tests/check-presentation.mjs && node tests/check-page-turn.mjs && node tests/check-worship-cache.mjs && node tests/check-schedule-clock.mjs && node tests/check-schedule-sheet.mjs && node tests/check-contrast.mjs && node tests/check-banners.mjs && node tests/check-production-runtime.mjs && node tests/check-sensitive-logging.mjs",

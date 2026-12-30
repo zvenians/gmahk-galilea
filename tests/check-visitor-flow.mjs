@@ -27,9 +27,15 @@ let submitCount = 0;
 let serviceFails = false;
 let searchFails = false;
 let fixture = visitorFixture();
+const coverUrl = index=>'https://photos.example.test/'+index+'.webp';
+fixture.activities.slice(0,3).forEach((item,index)=>item.coverUrl=coverUrl(index));
 page.on('pageerror',error=>errors.push(error.message));
 await page.route('**/*',async route=>{
   const url = new URL(route.request().url());
+  if (url.hostname === 'photos.example.test') {
+    if (url.pathname === '/2.webp') return route.abort();
+    return route.fulfill({path:path.join(root,'assets/presentation/schedule.webp')});
+  }
   if (url.pathname === '/api/gas') {
     const {method,args} = route.request().postDataJSON();
     requests.push(method);
@@ -76,10 +82,34 @@ try {
   await visit('home');
   assert.ok((await page.locator('.hero-next').textContent()).includes('WITA'));
   assert.ok((await page.locator('.hero-next').boundingBox()).y < 650,'Date visible near the opening');
+  assert.equal(await page.locator('.visitor-welcome button').count(),0,'Keep shortcuts separate from the welcome title');
+  const shortcuts = page.locator('.film-hero-bottom .film-hero-actions .btn');
+  assert.equal(await shortcuts.count(),2);
   assert.ok(!requests.includes('getAwrBorneoMedia') && !requests.includes('getAdventTheme'),'Closed extras must not fetch');
+  const activeStory = page.locator('.home-story:not([inert])');
+  const storyLink = activeStory.locator('.visitor-story');
+  await activeStory.locator('img.ready').waitFor();
+  assert.equal(await page.locator('.home-story[inert] img[src]').count(),0);
+  await page.locator('[data-story-step="-1"]').click();
+  assert.equal(await storyLink.getAttribute('data-open-activity'),'news-2');
+  await page.waitForFunction(()=>document.querySelector('.home-story:not([inert]) img').complete);
+  assert.equal(await activeStory.locator('img.ready').count(),0,'Failed photo leaves the local background visible');
+  await storyLink.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await storyLink.getAttribute('data-open-activity'),'news-0');
+  assert.ok(await storyLink.evaluate(button=>button===document.activeElement));
+  await page.locator('[data-story-step="1"]').click();
+  await activeStory.locator('img.ready').waitFor();
+  await storyLink.click();
+  await page.locator('#reader-dialog[open]').waitFor();
+  assert.equal(await page.locator('#reader-title').textContent(),fixture.activities[1].title);
+  await page.keyboard.press('Escape');
+  await page.locator('#reader-dialog').waitFor({state:'hidden'});
+  console.log('PASS: manual home stories, deferred covers, keyboard wrap, fallback and exact article.');
   await page.locator('[data-home-extra="broadcast"] summary').click();
   await page.waitForFunction(()=>!document.querySelector('#home-video .faith-loader'));
   assert.ok(requests.includes('getAwrBorneoMedia'),'Opening broadcast fetches videos');
+  await page.locator('#mobile-toggle').click();
   await page.locator('.search-trigger').click();
   await page.locator('#search-input').fill('Kunjungan Uji');
   await page.locator('#search-form').evaluate(form=>form.requestSubmit());
@@ -90,6 +120,7 @@ try {
   assert.equal(await page.locator('#reader-dialog').isVisible(),false);
   console.log('PASS: opening date, deferred broadcasts, legacy news search opens exact item, Escape closes reader.');
 
+  await page.locator('#mobile-toggle').click();
   await page.locator('.search-trigger').click();
   await page.locator('#search-input').fill('Pengumuman Uji');
   await page.locator('#search-form').evaluate(form=>form.requestSubmit());
@@ -98,6 +129,7 @@ try {
   assert.equal(await page.locator('#reader-title').textContent(),'Pengumuman Uji');
   await page.keyboard.press('Escape');
   searchFails = true;
+  await page.locator('#mobile-toggle').click();
   await page.locator('.search-trigger').click();
   await page.locator('#search-input').fill('Kunjungan Uji');
   await page.locator('#search-form').evaluate(form=>form.requestSubmit());
@@ -137,6 +169,16 @@ try {
       for (const route of ['home','activities','announcements','gallery','visitor','services','contact','schedule','leaders','faq']) {
         await visit(route);
         await noOverflow(theme+' '+width+' '+route);
+        if (route==='home') {
+          const thumb = await activeStory.locator('.story-photo').boundingBox();
+          assert.ok(thumb.height<=thumb.width,'Portrait news cannot stretch the strip at '+width);
+          const [schedule,guide] = await shortcuts.evaluateAll(buttons=>buttons.map(b=>({left:b.offsetLeft,top:b.offsetTop})));
+          assert.ok(guide.left>schedule.left && guide.top===schedule.top,'Home shortcuts share a row at '+width);
+          const date = await page.locator('.hero-next').boundingBox();
+          const actions = await page.locator('.film-hero-actions').boundingBox();
+          if (width>=768) assert.ok(actions.x>=date.x+date.width,'Desktop shortcuts stay beside the date');
+          else assert.ok(actions.y>date.y,'Phone shortcuts stay below the date');
+        }
       }
     }
   }
@@ -154,10 +196,15 @@ try {
   await noOverflow('reduced motion');
   for (const count of [0,1,2,3,25]) {
     fixture = visitorFixture(count);
+    fixture.activities.forEach((item,index)=>item.coverUrl=coverUrl(index));
     await page.evaluate(()=>localStorage.removeItem('galilea:v1800-bootstrap'));
     for (const route of ['home','activities','announcements','gallery']) {
       await visit(route);
       await noOverflow('content count '+count+' '+route);
+      if (route === 'home') {
+        assert.equal(await page.locator('.home-story').count(), Math.min(3,count));
+        assert.equal(await page.locator('.story-controls').count(),count>1?1:0);
+      }
       if (route === 'activities') assert.equal(await page.locator('.activity-cinema-grid>.activity-film').count(),count);
       if (route === 'gallery') assert.equal(await page.locator('.gallery-grid>.gallery-item').count(),count);
     }
@@ -194,10 +241,16 @@ try {
     return (await cache.keys()).map(request=>new URL(request.url).pathname);
   });
   assert.ok(shell.includes('/viewer.js') && shell.includes('/viewer.css'),'New modules are available offline');
+  assert.ok(shell.includes('/vendor/figtree-latin.woff2') && shell.includes('/vendor/jetbrains-mono-latin.woff2'),'Visitor fonts are available offline');
+  assert.ok(shell.includes('/dens-ui.css'),'Shared components are available offline');
+  for (const layout of ['ponsel','tablet','laptop','desktop','lebar']) {
+    assert.ok(shell.includes('/assets/album/'+layout+'.webp'), 'Offline album: '+layout);
+  }
   await offlineContext.setOffline(true);
   await offlinePage.reload();
   await offlinePage.waitForSelector('.hero-next');
   assert.ok(await offlinePage.locator('.hero-next').isVisible(),'Cached viewer reloads offline');
+  await offlinePage.locator('.film-hero-media img').evaluate(image=>image.decode());
   await offlinePage.locator('#mobile-toggle').click();
   await offlinePage.locator('#mobile-nav [data-route="activities"]').click();
   await offlinePage.waitForSelector('.activity-cinema-grid');

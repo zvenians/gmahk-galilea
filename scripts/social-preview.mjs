@@ -6,7 +6,7 @@ import {dirname} from 'node:path';
 const root = new URL('../',import.meta.url);
 // Only the public viewer's scripts and styles belong in the build and its preview hash.
 export const viewerFiles = [
-  'viewer.js','viewer.css','visitor-ui.css','appearance.css','schedule-clock.js',
+  'viewer.js','viewer.css','dens-ui.css','visitor-ui.css','appearance.css','schedule-clock.js',
   'hymnal-scores.js','hymnal-scores.css','page-turn.js','page-turn.css',
   'sabbath-presentation.js','sabbath-presentation.css','sabbath-summary.js','sw.js'
 ];

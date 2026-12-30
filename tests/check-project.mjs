@@ -83,7 +83,11 @@ assert.doesNotMatch(index, /theme-song-preview/);
 assert.match(index, /id="presentation-offline"/);
 assert.match(index, /async function cachedResource/);
 assert.match(worker, /const CACHE='galilea-v\d+-[^']+'/);
-assert.match(worker, /visitor-ui\.css\?v=38-thumbnails/);
+for (const file of ['dens-ui.css','visitor-ui.css','appearance.css','viewer.js']) {
+  const url = read('index.html').split('"').find(value=>value.startsWith('/'+file+'?v='));
+  assert.ok(url && worker.includes("'" + url + "'"), 'Cache harus sesuai versi ' + file + ' di halaman.');
+}
+assert.doesNotMatch(worker, /vendor\/lenis-/, 'Lenis hanya dimuat bila diperlukan.');
 assert.match(worker, /\/page-turn\.js/);
 assert.match(worker, /\/page-turn\.css/);
 assert.match(index, /GALILEA-DUAL-BRAND-31-0-0/);
@@ -215,7 +219,7 @@ assert.match(website, /gwReadWorshipPlans_/);
 assert.match(website, /awr-borneo-youtube-v13-unique/);
 assert.match(website, /sabbath-discussion-youtube-v13-single/);
 assert.match(index, /function scheduleWorshipFallback\(\)/);
-assert.match(index, /Tema dan materi ibadah masih menunggu pengurus/);
+assert.match(index, /Tema dan bacaan belum tersedia/);
 assert.match(index, /record\.timestamp\|\|\(record\.isoDate\+'T'\+record\.time\+'\:00\+08\:00'\)/);
 assert.match(website, /gwReadThemeSong_/);
 assert.match(website, /gwEnsureV200ContentSchemas_/);

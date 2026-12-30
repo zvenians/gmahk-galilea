@@ -59,7 +59,12 @@ const palettes=['green','red','navy','brown','purple','teal','slate','pink','ora
 const screenshotDir=process.env.APPEARANCE_SCREENSHOTS||'/tmp/galilea-appearance';
 fs.mkdirSync(screenshotDir,{recursive:true});
 async function loaded(){await page.locator('#app h1').waitFor();await page.locator('#loader').waitFor({state:'hidden'});}
-async function settings(){await page.locator('[data-open="settings"]:visible').first().click();}
+async function settings(){
+  await page.locator('#mobile-toggle').click();
+  await page.locator('.notch-panel').evaluate(node => Promise.allSettled(node.getAnimations().map(a=>a.finished)).then(()=>{}));
+  await page.locator('#mobile-panel [data-open="settings"]').click();
+  await page.locator('#settings-dialog[open]').waitFor();
+}
 async function choosePalette(value){await page.locator('#settings-palette').click();await page.locator('[data-palette-value="'+value+'"]').click();}
 async function screenPalette(value){await page.mouse.move(15,150);await page.locator('#presentation-palette').click();await page.locator('[data-screen-palette="'+value+'"]').click();}
 async function verifyPaletteMenu(id){
@@ -77,19 +82,19 @@ async function verifyPaletteMenu(id){
   assert.equal(await menu.evaluate(node=>node.scrollWidth<=node.clientWidth),true,'No horizontal overflow');
 }
 async function welcome(){
-  if(await page.locator('#mobile-toggle').isVisible()){
-    await page.locator('#mobile-toggle').click();
-    await page.waitForTimeout(420);
-    const row=await page.locator('.header-row').boundingBox(),panel=await page.locator('#mobile-panel').boundingBox();
-    assert.ok(Math.abs(panel.y-row.y-row.height)<2,'Expanded menu meets navbar without a gap');
-    assert.ok(Math.abs(panel.x-row.x)<2&&Math.abs(panel.width-row.width)<2,'Menu shares navbar width');
-    assert.equal(await page.locator('#mobile-panel').evaluate(node=>node.inert),false);
-    await page.screenshot({path:path.join(screenshotDir,'expanded-menu-'+page.viewportSize().width+'.png')});
-    await page.locator('#mobile-panel [data-present-welcome]').click();
-  }else{
-    await page.locator('[data-nav-toggle]').filter({hasText:'Materi Ibadah'}).click();
-    await page.locator('#desktop-menu-groups [data-present-welcome]').click();
-  }
+  const toggle=page.locator('#mobile-toggle');
+  const compact=await toggle.boundingBox();
+  assert.equal(compact.y,0);
+  assert.ok(Math.abs(compact.x+compact.width/2-page.viewportSize().width/2)<1);
+  await toggle.click();
+  await page.waitForTimeout(420);
+  const row=await toggle.boundingBox(),panel=await page.locator('#mobile-panel').boundingBox();
+  assert.ok(row.width>compact.width,'Opening expands the notch');
+  assert.ok(Math.abs(panel.y-row.y-row.height)<2,'Expanded menu meets navbar without a gap');
+  assert.ok(Math.abs(panel.x-row.x)<2&&Math.abs(panel.width-row.width)<2,'Menu shares navbar width');
+  assert.equal(await page.locator('#mobile-panel').evaluate(node=>node.inert),false);
+  await page.screenshot({path:path.join(screenshotDir,'expanded-menu-'+page.viewportSize().width+'.png')});
+  await page.locator('#mobile-panel [data-present-welcome]').click();
   await page.locator('#presentation-dialog').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.fullscreenElement?.id==='presentation-shell');
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -151,12 +156,20 @@ try{
       await page.waitForTimeout(450);
       const colors=await page.evaluate(()=>({
         text:getComputedStyle(document.body).color,bg:getComputedStyle(document.documentElement).backgroundColor,
-        nav:getComputedStyle(document.querySelector('.header-row')).backgroundColor,
+        nav:getComputedStyle(document.querySelector('#mobile-toggle')).backgroundColor,
         control:getComputedStyle(document.querySelector('#settings-dialog .palette-choice.active')).color,
         controlBg:getComputedStyle(document.querySelector('#settings-dialog .palette-choice.active')).backgroundColor
       }));
       assert.ok(contrast(colors.text,colors.bg)>=4.5,palette+' '+mode+' body contrast '+JSON.stringify(colors));
       assert.ok(contrast(colors.control,colors.controlBg)>=4.5,palette+' '+mode+' selected control contrast');
+      const buttons=await page.locator('.film-hero-actions .btn,.v18-today-card .btn,.footer-callout .btn,.journal-note button.link-arrow,.notch-tools .search-trigger').evaluateAll(nodes=>nodes.map(node=>{
+        const style=getComputedStyle(node);
+        let bg=style.backgroundColor;
+        if(bg==='rgba(0, 0, 0, 0)')bg=getComputedStyle(node.closest('.journal-note')||node.parentElement).backgroundColor;
+        return [node.textContent.trim(),style.color,bg];
+      }));
+      assert.ok(buttons.length>=5,'Visitor actions present');
+      for(const [label,fg,bg] of buttons)assert.ok(contrast(fg,bg)>=4.5,[palette,mode,label,fg,bg].join(' '));
       navColors.add(colors.nav);
     }
     await page.keyboard.press('Escape');
@@ -202,7 +215,7 @@ try{
         const leaks=await page.locator('body').evaluate(root=>{
           const results=[];
           for(const node of root.querySelectorAll('#app *, .site-footer, .site-footer *')){
-            if(!node.getBoundingClientRect().height||node.closest('.palette-swatch,.btn.whatsapp'))continue;
+            if(!node.getBoundingClientRect().height||node.closest('.palette-swatch'))continue;
             for(const pseudo of [null,'::before','::after']){
               const style=getComputedStyle(node,pseudo);
               if(pseudo&&(style.content==='none'||style.display==='none'))continue;
