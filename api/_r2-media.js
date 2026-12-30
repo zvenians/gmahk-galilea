@@ -25,17 +25,19 @@ export async function preferR2(data, fetcher=fetch) {
     }
   }
   for (const field of ['activities','gallery','leaders','banners','site']) visit(data[field]);
-  if (!targets.size || targets.size>256) return;
+  if (!targets.size) return true;
+  if (targets.size>256) return false;
   try {
     const response = await fetcher(origin+'/resolve', {
       method:'POST', headers:{'Content-Type':'application/json'}, redirect:'error',
       body:JSON.stringify([...targets.keys()]), signal:AbortSignal.timeout(2500)
     });
-    if (!response.ok) return;
+    if (!response.ok) return false;
     const map = await response.json();
     for (const [hash,refs] of targets) {
       if (typeof map?.[hash] !== 'string' || !/^[a-f0-9]{32}$/.test(map[hash])) continue;
       for (const {obj,key} of refs) obj[key] = origin+'/media/'+map[hash];
     }
-  } catch {}
+    return true;
+  } catch { return false; }
 }
