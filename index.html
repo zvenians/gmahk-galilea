@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" data-theme="light" data-font="normal" data-motion="full" data-build="GALILEA-ADMIN-STABILITY-35-8-0" data-ui-revision="GALILEA-IMMERSIVE-37-0-0" data-devotional-mode="official-text-only">
+<html lang="id" data-dens="visitor" data-theme="light" data-font="normal" data-motion="full" data-build="GALILEA-ADMIN-STABILITY-35-8-0" data-ui-revision="GALILEA-IMMERSIVE-37-0-0" data-devotional-mode="official-text-only">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -69,9 +69,9 @@
   <link rel="stylesheet" href="/viewer.css?v=40-cleanup">
   <link rel="stylesheet" href="/page-turn.css?v=31-pixel">
   <link rel="stylesheet" href="/hymnal-scores.css?v=34-pdf4">
-  <link rel="stylesheet" href="/dens-ui.css?v=1">
-  <link rel="stylesheet" href="/visitor-ui.css?v=52-cinema">
-  <link rel="stylesheet" href="/appearance.css?v=48-visitor">
+  <link rel="stylesheet" href="/dens-ui.css?v=2">
+  <link rel="stylesheet" href="/visitor-ui.css?v=53-glass">
+  <link rel="stylesheet" href="/appearance.css?v=49-glass">
   <link rel="stylesheet" href="/sabbath-presentation.css?v=44">
 </head>
 <body>
@@ -127,11 +127,11 @@
   </div>
 
   <div class="notch-shade" aria-hidden="true"></div>
-  <header class="notch">
+  <header class="notch" data-slot="navbar" data-variant="glass">
     <div class="notch-frame">
       <button class="notch-toggle" id="mobile-toggle" type="button" aria-controls="mobile-panel" aria-expanded="false" aria-label="Buka menu">
-        <span class="notch-name" translate="no"><img src="/assets/logo-galilea-dark.webp" width="30" height="30" alt="">GMAHK Galilea</span>
-        <span class="notch-action"><span class="menu-label" translate="no">Menu</span><span class="notch-close">Tutup</span><svg class="icon" aria-hidden="true"><use href="#i-down"></use></svg></span>
+        <span class="notch-name" data-slot="navbar-brand" translate="no"><img src="/assets/logo-galilea-dark.webp" width="30" height="30" alt="">GMAHK Galilea</span>
+        <span class="notch-action" data-slot="navbar-actions"><span class="menu-label" translate="no">Menu</span><span class="notch-close">Tutup</span><svg class="icon" aria-hidden="true"><use href="#i-down"></use></svg></span>
       </button>
       <div class="notch-panel" id="mobile-panel" aria-hidden="true" inert>
         <div class="notch-body">
@@ -180,30 +180,92 @@
     <div class="shell footer-bottom"><span id="footer-copy"><strong class="copyright-author">© Kevin Oloan Simatupang 2026</strong></span><a class="footer-admin-link" href="/admin" title="Masuk ke Portal Pengurus Gereja">Portal Pengurus</a><span id="footer-updated">Memuat pembaruan…</span></div>
   </footer>
 
-  <dialog id="search-dialog"><div class="modal"><div class="modal-head"><strong>Pencarian</strong><button class="icon-button" type="button" data-close><svg class="icon"><use href="#i-close"></use></svg></button></div><div class="modal-body"><form class="search-box" id="search-form"><input id="search-input" type="search" minlength="2" autocomplete="off" placeholder="Cari jadwal, nama, lagu, atau halaman…"><button class="btn primary" type="submit"><svg class="icon"><use href="#i-search"></use></svg>Cari</button></form><div class="search-results" id="search-results"><p class="muted">Ketik minimal dua huruf.</p></div></div></div></dialog>
-  <dialog id="reader-dialog"><div class="modal wide"><div class="modal-head"><strong id="reader-title">Bacaan</strong><button class="icon-button" type="button" data-close aria-label="Tutup bacaan"><svg class="icon"><use href="#i-close"></use></svg></button></div><div class="modal-body" id="reader-body"></div></div></dialog>
+  <dialog id="search-dialog" data-slot="dialog" aria-labelledby="search-title">
+    <div class="modal" data-slot="dialog-content">
+      <div class="modal-head" data-slot="dialog-header">
+        <strong id="search-title" data-slot="dialog-title">Pencarian</strong>
+        <button class="icon-button" type="button" data-slot="dialog-close" data-close aria-label="Tutup pencarian"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-body" data-slot="dialog-body">
+        <form class="search-box" id="search-form" role="search">
+          <input id="search-input" data-slot="input" type="search" minlength="2" autocomplete="off" autofocus aria-label="Cari di Galilea" aria-controls="search-results" placeholder="Jadwal, nama, lagu, atau halaman…">
+          <button class="btn primary" type="submit" data-slot="button"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>Cari</button>
+        </form>
+        <div class="search-results" id="search-results"><p class="muted">Ketik minimal dua huruf.</p></div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="reader-dialog" data-slot="dialog" aria-labelledby="reader-title">
+    <div class="modal wide" data-slot="dialog-content">
+      <div class="modal-head" data-slot="dialog-header">
+        <strong id="reader-title" data-slot="dialog-title">Bacaan</strong>
+        <button class="icon-button" type="button" data-slot="dialog-close" data-close aria-label="Tutup bacaan"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-body" data-slot="dialog-body" id="reader-body">
+
+      </div>
+    </div>
+  </dialog>
   <dialog id="presentation-dialog" class="presentation-dialog" aria-label="Mode layar ibadah dan pengumuman"><div class="presentation-shell" id="presentation-shell"><div class="presentation-frame" id="presentation-frame"><svg class="presentation-context-art" viewBox="0 0 24 24" aria-hidden="true"><use id="presentation-context-art-use" href="#i-church"></use></svg><svg class="presentation-art is-bible" viewBox="0 0 760 560" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M88 390c104-48 205-36 292 30V190c-93-58-193-68-292-22v222Zm584 0c-104-48-205-36-292 30V190c93-58 193-68 292-22v222Z"/><path stroke-width="4" d="M380 190v230M124 222c78-28 150-20 218 18M124 274c78-28 150-20 218 18M124 326c78-28 150-20 218 18M636 222c-78-28-150-20-218 18M636 274c-78-28-150-20-218 18M636 326c-78-28-150-20-218 18"/><path stroke-width="3" d="M380 48v88M222 96l72 70M538 96l-72 70M153 184l90 30M607 184l-90 30"/></g></svg><svg class="presentation-art is-song" viewBox="0 0 760 560" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="4" d="M72 196h616M72 244h616M72 292h616M72 340h616M72 388h616"/><path stroke-width="12" d="M270 120v254c0 38-34 70-77 70s-73-23-73-55 32-58 73-58c28 0 54 10 70 27M270 120l242-52v244c0 38-34 70-77 70s-73-23-73-55 32-58 73-58c28 0 54 10 70 27M270 184l242-52"/><path stroke-width="4" d="M586 104c62 36 92 86 90 151M624 78c82 50 121 115 116 197"/></g></svg><div class="presentation-brand"><span class="presentation-brand-copy"><small>Website Resmi</small><strong>GMAHK Galilea</strong></span><span class="theme-logo-pair presentation-logo" role="img" aria-label="Logo GMAHK Galilea"><img class="logo-light" src="/assets/logo-galilea-light.webp" alt=""><img class="logo-dark" src="/assets/logo-galilea-dark.webp" alt=""></span></div><main class="presentation-main"><header class="presentation-head"><div class="presentation-kicker" id="presentation-kicker">GMAHK GALILEA BALIKPAPAN</div><h1 class="presentation-title" id="presentation-title"></h1></header><section class="presentation-stage" id="presentation-stage"></section></main><footer class="presentation-footer"><span class="copyright-mark">©</span><strong class="presentation-copy-text">Kevin Oloan Simatupang 2026</strong></footer></div><div class="presentation-offline" id="presentation-offline" role="status" aria-live="polite"><svg class="icon"><use href="#i-wifi"></use></svg><span>OFFLINE · DATA TERSIMPAN</span></div><span class="presentation-a11y-status" id="presentation-a11y-status" aria-live="polite"></span><nav class="presentation-controls" aria-label="Kontrol mode layar"><label class="ss-day-control ss-mode-control"><select id="presentation-sabbath-mode" aria-label="Isi presentasi"><option value="summary">Ringkasan</option><option value="full">Bacaan lengkap</option></select></label><label class="ss-day-control"><span class="presentation-a11y-status">Pilih hari pelajaran</span><select id="presentation-sabbath-day" aria-label="Pilih hari pelajaran"></select></label><button type="button" data-presentation-prev aria-label="Ayat sebelumnya" title="Ayat sebelumnya"><svg class="icon"><use href="#i-arrow-left"></use></svg></button><span class="presentation-counter" id="presentation-counter">Ayat</span><button type="button" data-presentation-next aria-label="Ayat berikutnya" title="Ayat berikutnya"><svg class="icon"><use href="#i-arrow"></use></svg></button><button type="button" data-presentation-smaller aria-label="Perkecil teks" title="Perkecil teks">A−</button><button type="button" data-presentation-larger aria-label="Perbesar teks" title="Perbesar teks">A+</button><button class="presentation-theme-toggle" type="button" data-presentation-theme aria-label="Gunakan mode terang" aria-pressed="false" title="Tema terang atau gelap"><svg class="icon"><use href="#i-sun"></use></svg><span id="presentation-theme-label">Terang</span></button><button class="presentation-ratio" type="button" data-presentation-projector aria-label="Aktifkan mode proyektor 16 banding 9" aria-pressed="false" title="Mode proyektor 16:9">16:9</button><button class="presentation-close" type="button" data-presentation-close aria-label="Tutup mode layar" title="Tutup"><svg class="icon"><use href="#i-close"></use></svg></button></nav></div></dialog>
-  <dialog id="photo-dialog" class="photo-dialog"><div class="photo-stage"><button class="icon-button photo-close" type="button" data-close aria-label="Tutup foto"><svg class="icon"><use href="#i-close"></use></svg></button><img id="photo-dialog-image" src="" alt="Dokumentasi kegiatan"></div></dialog>
-  <dialog id="settings-dialog"><div class="modal"><div class="modal-head"><strong>Tampilan & aksesibilitas</strong><button class="icon-button" type="button" data-close><svg class="icon"><use href="#i-close"></use></svg></button></div><div class="modal-body settings-grid"><div><p class="small muted">Bahasa situs</p><label class="language-settings" translate="no"><svg class="icon"><use href="#i-globe"></use></svg><select id="language-settings"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="zh-CN">简体中文</option><option value="es">Español</option></select></label><p class="help-text">Menu dan isi halaman akan mengikuti bahasa yang dipilih.</p></div><div><p class="small muted">Tema</p><div class="segmented" id="theme-options"><button data-theme-value="light">Terang</button><button data-theme-value="dark">Gelap</button><button data-theme-value="system">Sistem</button></div></div><div><p class="small muted">Ukuran tulisan</p><div class="segmented" id="font-options"><button data-font-value="normal">Normal</button><button data-font-value="large">Besar</button><button data-font-value="xlarge">Sangat besar</button></div></div><div><p class="small muted">Gerakan</p><div class="segmented" id="motion-options"><button data-motion-value="full">Halus</button><button data-motion-value="reduced">Kurangi</button></div></div></div></div></dialog>
+  <dialog id="photo-dialog" data-slot="dialog" aria-label="Foto kegiatan" class="photo-dialog"><div class="photo-stage"><button class="icon-button photo-close" data-slot="dialog-close" type="button" data-close aria-label="Tutup foto"><svg class="icon"><use href="#i-close"></use></svg></button><img id="photo-dialog-image" src="" alt="Dokumentasi kegiatan"></div></dialog>
+  <dialog id="settings-dialog" data-slot="dialog" aria-labelledby="settings-title">
+    <div class="modal" data-slot="dialog-content">
+      <div class="modal-head" data-slot="dialog-header">
+        <strong id="settings-title" data-slot="dialog-title">Tampilan &amp; aksesibilitas</strong>
+        <button class="icon-button" type="button" data-slot="dialog-close" data-close aria-label="Tutup pengaturan"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-body settings-grid" data-slot="dialog-body">
+        <div class="preference-list">
+          <div>
+            <label class="small muted" for="language-settings">Bahasa situs</label>
+            <div class="language-settings" translate="no"><svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg><select id="language-settings" data-slot="select"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="zh-CN">简体中文</option><option value="es">Español</option></select></div>
+          </div>
+          <div role="group" aria-labelledby="theme-label">
+            <p class="small muted" id="theme-label">Tema</p>
+            <div class="segmented" data-slot="toggle-group" id="theme-options">
+              <button type="button" data-slot="toggle-group-item" data-theme-value="light">Terang</button>
+              <button type="button" data-slot="toggle-group-item" data-theme-value="dark">Gelap</button>
+              <button type="button" data-slot="toggle-group-item" data-theme-value="system">Sistem</button>
+            </div>
+          </div>
+          <div role="group" aria-labelledby="font-label">
+            <p class="small muted" id="font-label">Ukuran tulisan</p>
+            <div class="segmented" data-slot="toggle-group" id="font-options">
+              <button type="button" data-slot="toggle-group-item" data-font-value="normal">Normal</button>
+              <button type="button" data-slot="toggle-group-item" data-font-value="large">Besar</button>
+              <button type="button" data-slot="toggle-group-item" data-font-value="xlarge">Sangat besar</button>
+            </div>
+          </div>
+          <div role="group" aria-labelledby="motion-label">
+            <p class="small muted" id="motion-label">Gerakan</p>
+            <div class="segmented" data-slot="toggle-group" id="motion-options">
+              <button type="button" data-slot="toggle-group-item" data-motion-value="full">Halus</button>
+              <button type="button" data-slot="toggle-group-item" data-motion-value="reduced">Kurangi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <template id="appearance-settings-template">
     <section class="appearance-settings" aria-labelledby="palette-heading">
       <h2 id="palette-heading">Warna tampilan</h2>
-      <p class="help-text">Pilih warna untuk halaman, menu, tulisan, dan layar ibadah. Pilihan tersimpan di perangkat ini.</p>
-      <button class="palette-trigger" id="settings-palette" type="button" aria-label="Pilih warna" aria-expanded="false" aria-controls="settings-palette-menu" popovertarget="settings-palette-menu"></button>
-      <div class="palette-menu" id="settings-palette-menu" popover="auto" role="group" aria-label="Pilihan warna"><p>Pilih warna</p><div class="palette-options" id="palette-options"></div></div>
-      <div class="appearance-preview" aria-hidden="true"><span>GMAHK Galilea</span><strong>Selamat berbakti.</strong><small>Warna pilihan Anda</small></div>
+      <p class="help-text">Pilihan Anda tersimpan di perangkat ini.</p>
+      <button class="palette-trigger" id="settings-palette" data-slot="dropdown-menu-trigger" type="button" aria-label="Pilih warna" aria-expanded="false" aria-controls="settings-palette-menu" popovertarget="settings-palette-menu"></button>
+      <div class="palette-menu" id="settings-palette-menu" data-slot="dropdown-menu-content" popover="auto" role="group" aria-label="Pilihan warna"><p>Pilih warna</p><div class="palette-options" id="palette-options"></div></div>
+      <div class="appearance-preview" aria-hidden="true"><span>GMAHK</span><strong>Galilea</strong><small>Balikpapan</small></div>
       <p class="help-text" id="palette-status" role="status" aria-live="polite"></p>
       <button class="palette-reset" type="button" data-reset-palette>Kembali ke <span lang="en" translate="no">Galilea Green</span></button>
     </section>
   </template>
-  <div class="toast-zone" id="toast-zone" aria-live="polite"></div>
-  <div class="v18-network" id="network-status" role="status" aria-live="polite"><svg class="icon"><use href="#i-wifi"></use></svg><span>Mode offline · menampilkan data tersimpan</span></div>
+  <div class="toast-zone" id="toast-zone" data-slot="toaster"></div>
+  <div class="v18-network" id="network-status" data-slot="alert" data-variant="soft" role="status" aria-live="polite"><svg class="icon"><use href="#i-wifi"></use></svg><span>Offline · Data tersimpan</span></div>
 
   <script src="/schedule-clock.js?v=32-wita" defer></script>
   <script src="/hymnal-scores.js?v=34-pdf4" defer></script>
   <script src="/sabbath-summary.js?v=43-summary" defer></script>
   <script src="/sabbath-presentation.js?v=43-summary" defer></script>
-  <script src="/viewer.js?v=60-ibu" defer></script>
+  <script src="/viewer.js?v=61-dens" defer></script>
   <script src="/vendor/page-flip-2.0.7.js?v=24-fold" defer></script>
   <script src="/page-turn.js?v=31-pixel" defer></script>
 </body>

@@ -251,7 +251,7 @@
         if(!item||!item.id)return;
         const key=personalId(item.type,item.id),index=state.favorites.findIndex(entry=>entry.key===key);
         if(index>=0){state.favorites.splice(index,1);toast('Dihapus dari tersimpan.');}
-        else{state.favorites.unshift({key,type:item.type,id:String(item.id),title:String(item.title||'Bacaan'),subtitle:String(item.subtitle||''),route:String(item.route||'home'),savedAt:Date.now()});toast('Disimpan di perangkat ini.');}
+        else{state.favorites.unshift({key,type:item.type,id:String(item.id),title:String(item.title||'Bacaan'),subtitle:String(item.subtitle||''),route:String(item.route||'home'),savedAt:Date.now()});toast('Disimpan di perangkat ini.','success');}
         savePersonalLists();
         $$('[data-favorite-key="'+CSS.escape(key)+'"]').forEach(button=>{button.classList.toggle('active',isFavorite(item.type,item.id));button.innerHTML=icon('star')+(isFavorite(item.type,item.id)?'Tersimpan':'Simpan');});
       }
@@ -519,16 +519,65 @@
         if (selected === 'id') restoreIndonesian();
         else scheduleTranslation(20);
       }
-      function toast(message) {
-        const zone = $('#toast-zone');
+      // A native modal makes the rest of the document inert. Keep feedback
+      // inside the active dialog so it stays visible and keyboard accessible.
+      function toast(message, variant = 'soft') {
+        if ($('#presentation-dialog')?.open) return announcePresentation(message);
+        const dialog = $('#photo-dialog[open]') || $('dialog[open]');
+        let zone = $('#toast-zone');
+        if (dialog) {
+          zone = dialog.querySelector('[data-slot="toaster"]');
+          if (!zone) {
+            zone = document.createElement('div');
+            zone.className = 'toast-zone';
+            zone.dataset.slot = 'toaster';
+            dialog.append(zone);
+          }
+        }
+
         const item = document.createElement('div');
         item.className = 'toast';
-        item.textContent = message;
-        zone.appendChild(item);
-        setTimeout(() => item.remove(), 3600);
+        item.dataset.slot = 'alert';
+        item.dataset.variant = variant;
+        item.setAttribute('role',variant === 'destructive' ? 'alert' : 'status');
+        item.innerHTML = icon(variant === 'success' ? 'check' : 'info') +
+          '<span data-slot="alert-description"></span>' +
+          '<button type="button" data-slot="alert-close" aria-label="Tutup notifikasi">' + icon('close') + '</button>';
+        item.querySelector('span').textContent = message;
+        zone.append(item);
+        if (zone.childElementCount > 3) {
+          const oldest = [...zone.children].find(node => !node.contains(document.activeElement));
+          oldest?.remove();
+        }
+
+        let timer, started;
+        let remaining = Math.max(5000,Math.min(12000,String(message).length * 85));
+        const resume = () => {
+          if (timer || item.matches(':hover,:focus-within')) return;
+          started = performance.now();
+          timer = setTimeout(() => item.remove(),remaining);
+        };
+        const pause = () => {
+          if (!timer) return;
+          clearTimeout(timer);
+          timer = null;
+          remaining -= performance.now()-started;
+        };
+        item.addEventListener('mouseenter',pause);
+        item.addEventListener('mouseleave',resume);
+        item.addEventListener('focusin',pause);
+        item.addEventListener('focusout',() => queueMicrotask(resume));
+        const previous = document.activeElement;
+        item.querySelector('button').addEventListener('click',() => {
+          clearTimeout(timer);
+          const focused = item.contains(document.activeElement);
+          item.remove();
+          if (focused && previous?.isConnected) previous.focus({preventScroll:true});
+        });
+        resume();
       }
       function errorBox(message) {
-        return '<div class="empty">' + icon('info') + '<p>' + esc(message || 'Bagian ini belum tersedia.') + '</p></div>';
+        return '<div class="empty" data-slot="alert" data-variant="soft" role="status">' + icon('info') + '<p data-slot="alert-description">' + esc(message || 'Bagian ini belum tersedia.') + '</p></div>';
       }
       function startupFailureHtml(error) {
         const detail = error && error.message ? error.message : 'Koneksi data belum berhasil.';
@@ -595,7 +644,7 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url),1500);
-        toast('Bacaan sudah disiapkan untuk diunduh.');
+        toast('Bacaan sudah disiapkan untuk diunduh.','success');
       }
       function downloadLessonData(data) {
         if (!data || !Array.isArray(data.days)) return toast('Materi belum siap diunduh.');
@@ -646,7 +695,7 @@
         }
         const choices = $('#palette-options');
         if (choices) choices.innerHTML = PALETTES.map(([id,label,color]) =>
-          '<button type="button" class="palette-choice" data-palette-value="'+id+'" aria-pressed="false"><span class="palette-dot" style="--swatch:'+color+'" aria-hidden="true"></span><span lang="en" translate="no">'+label+'</span><span class="palette-check" aria-hidden="true">'+icon('check')+'</span></button>').join('');
+          '<button type="button" class="palette-choice" data-slot="dropdown-menu-item" data-palette-value="'+id+'" aria-pressed="false"><span class="palette-dot" style="--swatch:'+color+'" aria-hidden="true"></span><span lang="en" translate="no">'+label+'</span><span class="palette-check" aria-hidden="true">'+icon('check')+'</span></button>').join('');
         $('#presentation-palette-menu .palette-options').innerHTML=PALETTES.map(([id,label,color])=>'<button type="button" class="palette-choice" data-screen-palette="'+id+'" aria-pressed="false"><span class="palette-dot" style="--swatch:'+color+'" aria-hidden="true"></span><span lang="en" translate="no">'+label+'</span><span class="palette-check" aria-hidden="true">'+icon('check')+'</span></button>').join('');
         $$('.palette-menu').forEach(menu => {
           const trigger = $('[popovertarget="'+menu.id+'"]');
@@ -718,12 +767,20 @@
       function applyFont(value) {
         document.documentElement.dataset.font = ['normal','large','xlarge'].includes(value) ? value : 'normal';
         safeStorage.set('galilea:font', document.documentElement.dataset.font);
-        $$('[data-font-value]').forEach(button => button.classList.toggle('active', button.dataset.fontValue === document.documentElement.dataset.font));
+        $$('[data-font-value]').forEach(button => {
+          const active = button.dataset.fontValue === document.documentElement.dataset.font;
+          button.classList.toggle('active',active);
+          button.setAttribute('aria-pressed',String(active));
+        });
       }
       function applyMotion(value) {
         document.documentElement.dataset.motion = value === 'reduced' ? 'reduced' : 'full';
         safeStorage.set('galilea:motion', document.documentElement.dataset.motion);
-        $$('[data-motion-value]').forEach(button => button.classList.toggle('active', button.dataset.motionValue === document.documentElement.dataset.motion));
+        $$('[data-motion-value]').forEach(button => {
+          const active = button.dataset.motionValue === document.documentElement.dataset.motion;
+          button.classList.toggle('active',active);
+          button.setAttribute('aria-pressed',String(active));
+        });
       }
 
       // Hanya ganti teks awal situs. Utamakan tulisan pengurus dan biarkan data asli tetap utuh.
@@ -1498,7 +1555,7 @@
           let data=loaded&&String(loaded.resourceType||loaded.type||type).toLowerCase()===type&&loadedId===id?loaded:cacheGet(key);
           if(!data)data=type==='mission'?await fetchMissionDetail(id):await server('getSabbathResourceDetail',[type,id]);
           cacheSet(key,data,21600000);downloadResourceData(data);
-        }catch(error){toast(error.message||'Bacaan belum dapat diunduh.');}
+        }catch(error){toast(error.message||'Bacaan belum dapat diunduh.','destructive');}
         finally{button.disabled=false;button.removeAttribute('aria-busy');button.innerHTML=oldHtml;}
       }
 
@@ -1949,7 +2006,7 @@
           if (!chapters.length) throw new Error('Isi kitab belum tersedia untuk diunduh.');
           const body = chapters.map((chapter,index)=>'<section class="day"><h2>' + esc(safeBook) + ' ' + esc(chapter && chapter.number != null ? chapter.number : index + 1) + '</h2><p>' + (Array.isArray(chapter && chapter.verses) ? chapter.verses : []).map((verse,verseIndex)=>'<sup>' + esc(verse && verse.number != null ? verse.number : verseIndex + 1) + '</sup> ' + esc(verse && verse.text != null ? verse.text : '')).join(' ') + '</p></section>').join('') + '<p class="source">Diunduh melalui Website Galilea · <strong class="doc-copyright">© Kevin Oloan Simatupang 2026</strong></p>';
           downloadHtmlReading(safeBook + ' · Alkitab Terjemahan Baru (TB)','Seluruh pasal',body,String(data && data.source || 'Alkitab Terjemahan Baru (TB) — LAI'));
-        } catch(error) { toast(error.message); }
+        } catch(error) { toast(error.message,'destructive'); }
       }
 
       function renderHymnalScores() {
@@ -2658,7 +2715,7 @@
         const plan=selectedWorshipPlan();if(!plan)return toast('Susunan ibadah terdekat belum tersedia.');
         const button=$('[data-prepare-worship-offline]');if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML=icon('refresh')+'Menyiapkan…';}
         try{const slides=await buildWorshipOperatorSlides();cacheSet(worshipOfflineKey(plan),{plan:plan,slides:slides,savedAt:Date.now()},604800000);cacheSet('v1800-bootstrap',state.data,604800000);toast('Data ibadah siap digunakan saat koneksi terputus.');render();}
-        catch(error){toast('Belum dapat menyiapkan mode offline: '+error.message);}
+        catch(error){toast('Belum dapat menyiapkan mode offline: '+error.message,'destructive');}
       }
       async function openWorshipOperator(){
         const plan=selectedWorshipPlan();if(!plan)return toast('Susunan ibadah belum tersedia.');
@@ -2667,7 +2724,7 @@
           const cached=cachePeek(worshipOfflineKey(plan));const slides=normalizeOperatorSongSlides(navigator.onLine===false&&cached&&cached.slides?cached.slides:await buildWorshipOperatorSlides());
           if(!slides.length)throw new Error('Materi ibadah belum lengkap.');cacheSet(worshipOfflineKey(plan),{plan:plan,slides:slides,savedAt:Date.now()},604800000);
           launchPresentation({type:'operator',index:0,scale:storedPresentationScale('operator'),fittedScale:1,item:slides,blackout:false,projector:safeStorage.get('galilea:presentation-projector','0')==='1',theme:storedPresentationTheme()});
-        }catch(error){toast(error.message);}finally{if(button){button.disabled=false;button.removeAttribute('aria-busy');}}
+        }catch(error){toast(error.message,'destructive');}finally{if(button){button.disabled=false;button.removeAttribute('aria-busy');}}
       }
       function openScreenCheck(){
         const ratio=(window.innerWidth/Math.max(1,window.innerHeight)).toFixed(2),slides=[
@@ -3028,7 +3085,7 @@
         try {
           toast('Menyiapkan pelajaran untuk diunduh…');
           downloadLessonData(await fetchLessonData(id));
-        } catch (error) { toast(error.message); }
+        } catch (error) { toast(error.message,'destructive'); }
       }
       async function openLesson(id) {
         state.async.currentLesson=null;
@@ -3077,7 +3134,7 @@
       async function shareText(title, text, url) {
         try {
           if (navigator.share) await navigator.share({title:title,text:text,url:url || location.href});
-          else { await navigator.clipboard.writeText(text + '\n' + (url || location.href)); toast('Ringkasan sudah disalin.'); }
+          else { await navigator.clipboard.writeText(text + '\n' + (url || location.href)); toast('Ringkasan sudah disalin.','success'); }
           track('share',{content_type:title});
         } catch (error) { if (error.name !== 'AbortError') toast('Belum dapat membagikan. Silakan salin tautan dari browser.'); }
       }
@@ -3264,8 +3321,8 @@
           const match=disposition.match(/filename="?([^";]+)"?/i);
           const url=URL.createObjectURL(blob);
           const link=document.createElement('a');link.href=url;link.download=match?match[1]:'Jadwal-Ibadah-Galilea.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
-          toast('PDF triwulan berhasil diunduh.');
-        } catch(error){toast(error.message);} finally{if(button)button.disabled=false;}
+          toast('PDF triwulan berhasil diunduh.','success');
+        } catch(error){toast(error.message,'destructive');} finally{if(button)button.disabled=false;}
       }
 
       function bulletinShareText() {
@@ -3352,7 +3409,7 @@
       }
       async function downloadBulletinPdf() {
         const button=$('[data-download-bulletin]');if(button)button.disabled=true;toast('Menyusun Warta Digital…');
-        try{const response=await fetch('/api/weekly-bulletin',{headers:{Accept:'application/pdf'},cache:'no-store'});if(!response.ok){let message='PDF Warta belum dapat dibuat.';try{const body=await response.json();message=body.error||message}catch(_){}throw new Error(message)}const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='Warta-Jemaat-Galilea.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('Warta PDF berhasil diunduh.');}catch(error){toast(error.message);}finally{if(button)button.disabled=false;}
+        try{const response=await fetch('/api/weekly-bulletin',{headers:{Accept:'application/pdf'},cache:'no-store'});if(!response.ok){let message='PDF Warta belum dapat dibuat.';try{const body=await response.json();message=body.error||message}catch(_){}throw new Error(message)}const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='Warta-Jemaat-Galilea.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('Warta PDF berhasil diunduh.');}catch(error){toast(error.message,'destructive');}finally{if(button)button.disabled=false;}
       }
 
       function normalizeSearch(value) {
@@ -3396,7 +3453,7 @@
 
       function searchResultsHtml(items, note) {
         const status = '<p class="search-status" role="status">'+esc(note || (items.length+' hasil ditemukan'))+'</p>';
-        return status + (items.length ? items.map(item => '<button class="search-result" type="button" data-search-route="'+attr(item.route)+'" data-search-action="'+attr(item.action)+'" data-search-id="'+attr(item.id)+'"><span class="chip">'+esc(item.kind)+'</span><span><strong>'+esc(item.title)+'</strong><small>'+esc(item.excerpt)+'</small></span>'+icon('chevron')+'</button>').join('') : emptyText('Belum ada yang cocok. Coba kata lain.'));
+        return status + (items.length ? items.map(item => '<button class="search-result" data-slot="command-item" type="button" data-search-route="'+attr(item.route)+'" data-search-action="'+attr(item.action)+'" data-search-id="'+attr(item.id)+'"><span class="chip">'+esc(item.kind)+'</span><span><strong>'+esc(item.title)+'</strong><small>'+esc(item.excerpt)+'</small></span>'+icon('chevron')+'</button>').join('') : emptyText('Belum ada yang cocok. Coba kata lain.'));
       }
 
       async function performSearch(event) {
@@ -3468,7 +3525,7 @@
         if (openButton) {
           const dialog = $('#' + openButton.dataset.open + '-dialog');
           closeMobile();
-          if (dialog) { dialog.showModal(); if (openButton.dataset.open === 'search') setTimeout(() => $('#search-input').focus(),40); }
+          if (dialog) dialog.showModal();
           return;
         }
         const closeButton = event.target.closest('[data-close]');
@@ -3741,7 +3798,7 @@
             cacheSet('v1800-bootstrap',fresh,WORSHIP_CACHE_TTL);
             setShellData();
             if(!document.querySelector('dialog[open]'))render();
-            toast('Konten hari ini sudah diperbarui otomatis.');
+            toast('Konten hari ini sudah diperbarui otomatis.','success');
           } catch (_) {
             if ($('#home-devotional')) {
               $('#home-devotional').innerHTML = loadingBox('Memperbarui renungan pagi','Menyesuaikan bacaan dengan tanggal WITA hari ini…');
@@ -3835,7 +3892,7 @@
       document.addEventListener('galilea:page-turn-end',()=>{if($('#presentation-dialog')?.open)schedulePresentationFit();});
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if($('#presentation-dialog')?.open){requestPresentationWakeLock();schedulePresentationFit();}if(state.route==='home'&&state.async.devotional&&state.async.devotional.requestedDate!==witaDateKey())loadDevotionalHome(true);}else releasePresentationWakeLock();});
       window.addEventListener('beforeinstallprompt',event => { event.preventDefault(); state.deferredInstall=event; });
-      window.addEventListener('online',()=>{updateNetworkStatus();ensureHymnalPack(true).catch(()=>{});toast('Koneksi kembali tersedia.');});
+      window.addEventListener('online',()=>{updateNetworkStatus();ensureHymnalPack(true).catch(()=>{});toast('Koneksi kembali tersedia.','success');});
       window.addEventListener('offline',updateNetworkStatus);
       window.addEventListener('popstate',() => {
         const route = location.hash.replace('#','');
@@ -3844,7 +3901,10 @@
         navigate(ROUTES.includes(route) ? route : 'home',{history:false});
       });
       window.addEventListener('resize',()=>{if($('#presentation-dialog')?.open)schedulePresentationFit();},{passive:true});
-      $$('dialog').forEach(dialog => dialog.addEventListener('click',event => { if(event.target===dialog) dialog.close(); }));
+      $$('dialog').forEach(dialog => {
+        dialog.addEventListener('click',event => { if(event.target===dialog) dialog.close(); });
+        dialog.addEventListener('close',() => dialog.querySelector('[data-slot="toaster"]')?.remove());
+      });
       window.addEventListener('load',() => {
         if (window.requestIdleCallback) window.requestIdleCallback(setupVisitorScroll,{timeout:1500});
         else setTimeout(setupVisitorScroll,0);

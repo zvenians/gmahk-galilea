@@ -104,8 +104,8 @@ html[data-palette][data-theme="dark"] :is(.chip.brand,.badge.brand,.status-chip.
 html[data-palette] .faith-interlude::before { background:linear-gradient(105deg,var(--tone-900),var(--tone-800) 70%,var(--tone-700)); }
 html[data-palette] .faith-interlude::after { background:var(--tone-300); box-shadow:0 0 90px 24px color-mix(in srgb,var(--tone-300) 12%,transparent); }
 html[data-palette] .faith-loader { --text:var(--page-text); --text-soft:var(--page-muted); --brand:var(--page-accent); color:var(--page-text); background:var(--surface); }
-html[data-palette] .faith-interlude .faith-loader :is(strong,p,span) { color:var(--page-text)!important; }
-html[data-palette] .faith-interlude .faith-loader p { color:var(--page-muted)!important; }
+html[data-palette] :is(.faith-interlude,#home-devotional) .faith-loader :is(strong,span) { color:var(--page-text)!important; }
+html[data-palette] :is(.faith-interlude,#home-devotional) .faith-loader p { color:var(--page-muted)!important; }
 html[data-palette] #reader-dialog .song-reader-hero {
   --text:var(--page-text); --text-soft:var(--page-muted); --brand:var(--page-accent); --gold:var(--page-accent);
   color:var(--page-text)!important; background:linear-gradient(115deg,var(--surface),var(--surface-soft))!important; border-color:var(--line-strong)!important;
@@ -489,3 +489,48 @@ body.is-presenting :is(.notch,.notch-shade) { display: none; }
     }
   }
 }
+
+/* The navbar and floating surfaces share the visitor's palette. */
+.notch[data-slot="navbar"] {
+  --notch-bg: var(--dens-glass-dark);
+  & .notch-frame {
+    -webkit-backdrop-filter: var(--dens-blur,none);
+    backdrop-filter: var(--dens-blur,none);
+    box-shadow: inset 0 -1px 0 #ffffff32,0 8px 24px #0002;
+  }
+  & .notch-toggle {
+    background: var(--dens-light) color-mix(in srgb,var(--tone-800) 42%,transparent);
+  }
+  & .notch-action { color: var(--tone-100); }
+  & .notch-sheet { background: var(--dens-glass); box-shadow: var(--dens-bevel); }
+  & .notch-nav [data-active="true"] { box-shadow: var(--sidebar-shadow); }
+}
+.notch-shade {
+  background: var(--dens-overlay);
+  -webkit-backdrop-filter: var(--dens-blur-bg,none);
+  backdrop-filter: var(--dens-blur-bg,none);
+}
+html[data-palette] #footer {
+  background: var(--dens-deep) !important;
+  & :is(.footer-callout,.footer-visit) { background: transparent; }
+}
+html[data-palette] #photo-dialog {
+  background: transparent;
+  & .photo-close {
+    color: white;
+    background: var(--dens-glass-dark);
+    -webkit-backdrop-filter: var(--dens-blur,none);
+    backdrop-filter: var(--dens-blur,none);
+    border: 1px solid #fff7;
+  }
+}
+html[data-palette] #settings-palette-menu,
+html[data-palette] #book-picker-panel {
+  background: var(--dens-glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--dens-raised);
+  -webkit-backdrop-filter: var(--dens-blur,none);
+  backdrop-filter: var(--dens-blur,none);
+}
+html[data-palette] #settings-palette-menu { border-radius: var(--dens-card-radius); }
+html[data-palette] #book-picker-panel :is(.book-picker-header,.book-picker-footer) { background: transparent; }

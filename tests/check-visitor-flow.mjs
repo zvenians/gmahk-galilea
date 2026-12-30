@@ -281,6 +281,27 @@ try {
   await offlinePage.locator('#mobile-nav [data-route="activities"]').click();
   await offlinePage.waitForSelector('.activity-cinema-grid');
   assert.equal(await offlinePage.locator('.activity-film').count(),2);
+  await offlineContext.setOffline(false);
+  await offlinePage.locator('#mobile-toggle').click();
+  await offlinePage.locator('#mobile-panel [data-open="settings"]').click();
+  const settings = offlinePage.getByRole('dialog',{name:/Tampilan/});
+  await settings.waitFor({state:'visible'});
+  const selected = settings.locator('[data-theme-value="dark"]');
+  await selected.click();
+  assert.equal(await selected.getAttribute('aria-pressed'),'true');
+  // Chromium can report navigator.onLine=true after an offline SW reload.
+  // Dispatch the browser event explicitly to exercise the active modal.
+  await offlinePage.evaluate(()=>window.dispatchEvent(new Event('online')));
+  const notice = settings.getByRole('status').filter({hasText:'Koneksi kembali tersedia.'});
+  await notice.waitFor({state:'visible'});
+  const dismiss = notice.getByRole('button',{name:'Tutup notifikasi'});
+  await dismiss.focus();
+  await offlinePage.keyboard.press('Enter');
+  await notice.waitFor({state:'detached'});
+  assert.ok(await selected.evaluate(button=>button===document.activeElement),'Dismissing the notice restores focus in the modal');
+  await offlinePage.keyboard.press('Escape');
+  await settings.waitFor({state:'hidden'});
+  console.log('PASS: network notice in the active dialog, keyboard dismissal and focus return.');
   assert.deepEqual(errors,[],'Offline flow has no browser exceptions');
   await offlineContext.close();
   console.log('PASS: service worker caches split assets, offline reload renders, cached news remains accessible.');

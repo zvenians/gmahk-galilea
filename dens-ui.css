@@ -13,7 +13,7 @@
   font-weight: 100 800;
   font-display: swap;
 }
-:is([data-dens] body,#main,#footer,.notch,#book-picker-panel,#search-dialog,#reader-dialog,#settings-dialog,#photo-dialog) {
+:is([data-dens="admin"] body,#main,#footer,.notch,#book-picker-panel,#search-dialog,#reader-dialog,#settings-dialog,#photo-dialog,#toast-zone,#network-status) {
   --dens-sans: "Figtree",ui-sans-serif,system-ui,sans-serif;
   --dens-mono: "JetBrains Mono",ui-monospace,monospace;
   --dens-field-radius: 14px;
@@ -56,4 +56,163 @@ html[data-theme="dark"] :is(body,#main,#footer,#book-picker-panel,#search-dialog
   }
   & input:is([type="checkbox"],[type="radio"]) { accent-color: var(--dens-accent); }
   & :is(input,textarea,button,select):disabled { opacity: .55; }
+}
+
+/* Dens UI Dialog, Navbar and Alert, adapted to native HTML for the
+   visitor site. Keep these layers separate from the presentation screen. */
+html[data-dens="visitor"] {
+  --dens-panel: linear-gradient(125deg,
+    color-mix(in srgb,var(--surface) 94%,transparent) 6%,
+    color-mix(in srgb,var(--surface-soft) 74%,transparent) 120%);
+  --dens-deep: linear-gradient(115deg,var(--tone-900) 3%,var(--tone-800) 61%,
+    color-mix(in srgb,var(--tone-700) 72%,var(--tone-800)));
+  --dens-light: linear-gradient(120deg,#ffffff18,transparent 60%);
+  --dens-glass: var(--surface);
+  --dens-glass-dark: var(--tone-900);
+  --dens-overlay: rgb(12 11 11 / .46);
+  --dens-bevel: inset 0 1px 0 #ffffff38;
+  &[data-theme="dark"] {
+    --dens-bevel: inset 0 1px 0 #ffffff12;
+    --dens-overlay: rgb(6 7 9 / .6);
+  }
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not all and (prefers-reduced-transparency: reduce) {
+    html[data-dens="visitor"] {
+      --dens-glass: linear-gradient(122deg,
+        color-mix(in srgb,var(--surface) 95%,transparent) 8%,
+        color-mix(in srgb,var(--surface) 84%,transparent) 58%,
+        color-mix(in srgb,var(--surface-soft) 90%,transparent));
+      --dens-glass-dark: color-mix(in srgb,var(--tone-900) 75%,transparent);
+      --dens-blur: blur(20px) saturate(135%);
+      --dens-blur-bg: blur(5px);
+    }
+  }
+}
+
+[data-slot="dialog"] {
+  &::backdrop {
+    background: var(--dens-overlay);
+    -webkit-backdrop-filter: var(--dens-blur-bg,none);
+    backdrop-filter: var(--dens-blur-bg,none);
+  }
+  & [data-slot="dialog-content"] {
+    display: flex;
+    flex-direction: column;
+    isolation: isolate;
+    -webkit-backdrop-filter: var(--dens-blur,none);
+    backdrop-filter: var(--dens-blur,none);
+  }
+  & [data-slot="dialog-header"] {
+    position: relative;
+    flex-shrink: 0;
+    gap: 12px;
+    padding: 16px 24px;
+    backdrop-filter: none;
+  }
+  & [data-slot="dialog-title"] {
+    font-size: 1.14rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  & [data-slot="dialog-close"] {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    & .icon { width: 18px; height: 18px; }
+  }
+  & [data-slot="dialog-body"] {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 16px;
+  }
+}
+html:has(dialog[data-slot="dialog"][open]) { overflow: hidden; }
+
+/* Notifications use the same alert layout in the document and the top layer. */
+[data-dens] :is([data-slot="toaster"],#network-status) {
+  --dens-toast-offset: max(16px,env(safe-area-inset-bottom,0px));
+  position: fixed;
+  bottom: var(--dens-toast-offset);
+  color: var(--page-text);
+  font: 550 .92rem/1.45 var(--dens-sans);
+  z-index: 155;
+}
+[data-dens] [data-slot="toaster"] {
+  right: max(16px,env(safe-area-inset-right,0px));
+  width: min(380px,calc(100vw - 32px));
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+  pointer-events: none;
+}
+[data-dens] :is(.toast,#network-status)[data-slot="alert"] {
+  background: var(--dens-glass);
+  color: var(--page-text);
+  border: 1px solid color-mix(in srgb,var(--line-strong) 42%,transparent);
+  box-shadow: var(--dens-bevel),var(--dens-raised);
+  -webkit-backdrop-filter: var(--dens-blur,none);
+  backdrop-filter: var(--dens-blur,none);
+}
+[data-dens] [data-slot="alert"] > .icon { color: var(--page-accent); }
+[data-dens] .toast[data-slot="alert"] {
+  max-width: 100%;
+  border-radius: 18px;
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 30px minmax(0,1fr) 36px;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 9px 10px 15px;
+  text-align: left;
+  animation: none;
+  & > .icon {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    border-radius: 50%;
+    background: var(--surface-soft);
+  }
+  &[data-variant="success"] > .icon { color: var(--control-on-primary); background: var(--control-primary); }
+  &[data-variant="destructive"] > .icon { color: #932f31; background: #ffebea; }
+  & [data-slot="alert-description"] { color: inherit; overflow-wrap: anywhere; }
+  & button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    color: var(--page-muted);
+    background: transparent;
+    cursor: pointer;
+    &:hover { background: var(--surface-soft); color: var(--page-text); }
+    &:focus-visible { outline: 2px solid var(--page-accent); outline-offset: -2px; }
+    & .icon { width: 16px; height: 16px; }
+  }
+}
+[data-dens] #network-status {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  font-size: .84rem;
+  pointer-events: none;
+}
+@media (max-width: 940px) {
+  body:has(#network-status.show) > #toast-zone { bottom: calc(var(--dens-toast-offset) + 56px) !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] .toast[data-slot="alert"] { animation: dens-notify .28s var(--dens-ease) both; }
+}
+@keyframes dens-notify {
+  from { transform: translateY(9px) scale(.98); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (forced-colors: active) {
+  html[data-dens="visitor"] { --dens-blur: none; --dens-blur-bg: none; --dens-glass: Canvas; }
+  [data-slot="dialog"] button:focus-visible, [data-slot="alert"] button:focus-visible { outline: 2px solid Highlight !important; }
 }
