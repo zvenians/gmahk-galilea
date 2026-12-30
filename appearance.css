@@ -490,26 +490,6 @@ body.is-presenting :is(.notch,.notch-shade) { display: none; }
   }
 }
 
-/* The navbar and floating surfaces share the visitor's palette. */
-.notch[data-slot="navbar"] {
-  --notch-bg: var(--dens-glass-dark);
-  & .notch-frame {
-    -webkit-backdrop-filter: var(--dens-blur,none);
-    backdrop-filter: var(--dens-blur,none);
-    box-shadow: inset 0 -1px 0 #ffffff32,0 8px 24px #0002;
-  }
-  & .notch-toggle {
-    background: var(--dens-light) color-mix(in srgb,var(--tone-800) 42%,transparent);
-  }
-  & .notch-action { color: var(--tone-100); }
-  & .notch-sheet { background: var(--dens-glass); box-shadow: var(--dens-bevel); }
-  & .notch-nav [data-active="true"] { box-shadow: var(--sidebar-shadow); }
-}
-.notch-shade {
-  background: var(--dens-overlay);
-  -webkit-backdrop-filter: var(--dens-blur-bg,none);
-  backdrop-filter: var(--dens-blur-bg,none);
-}
 html[data-palette] #footer {
   background: var(--dens-deep) !important;
   & :is(.footer-callout,.footer-visit) { background: transparent; }
