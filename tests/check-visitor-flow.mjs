@@ -239,6 +239,31 @@ try {
   for (const route of ['visitor','services','activities']) { await visit(route); await noOverflow('large text '+route); }
   console.log('PASS: largest text setting at 320px.');
 
+  fixture = visitorFixture(2);
+  fixture.gallery = [];
+  fixture.activities[0].coverUrl = coverUrl(0);
+  fixture.faq.push({category:'Kunjungan',question:'Di mana lokasinya?',answer:'Lihat alamat gereja.'});
+  await page.evaluate(()=>localStorage.removeItem('galilea:v1800-bootstrap'));
+  await visit('gallery');
+  const cover = page.locator('.gallery-item').first();
+  assert.equal(await cover.locator('figcaption strong').textContent(),fixture.activities[0].title);
+  await cover.locator('button').click();
+  await page.locator('#photo-dialog[open]').waitFor();
+  assert.equal(await page.locator('#photo-dialog-image').getAttribute('src'),coverUrl(0));
+  assert.equal(await page.locator('#photo-dialog-image').getAttribute('alt'),fixture.activities[0].title);
+  await page.keyboard.press('Escape');
+  await visit('faq');
+  const topic = page.locator('[data-faq-category="Kunjungan"]');
+  await topic.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await topic.getAttribute('aria-pressed'),'true');
+  assert.ok(await topic.evaluate(button=>document.activeElement===button));
+  await page.getByRole('searchbox',{name:'Cari pertanyaan'}).fill('lokasi');
+  await page.locator('#faq-results summary').first().click();
+  await page.getByText('Lihat alamat gereja.',{exact:true}).waitFor({state:'visible'});
+  await noOverflow('FAQ topic and search');
+  console.log('PASS: public news cover opens in an empty gallery and FAQ filtering retains keyboard focus.');
+
   const offlineContext = await browser.newContext({serviceWorkers:'allow',viewport:{width:390,height:844}});
   const offlinePage = await offlineContext.newPage();
   offlinePage.on('pageerror',error=>errors.push(error.message));

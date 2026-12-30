@@ -1009,11 +1009,12 @@
               const story = target.matches('.visitor-story');
               const hero = story || target.matches('.hero-next');
               const heading = target.matches('.chapter-heading,.section-head,.word-stage-heading,.instagram-stage-head,.announcement-group-head');
-              const delay = hero ? (story ? 215 : 165) : Math.min(order++,3)*48;
+              // Keep text legible even when the user scrolls past a whole group at once.
+              const delay = hero ? (story ? 150 : 110) : Math.min(order++,3)*34;
               target.animate([
-                {opacity:.12,translate:heading ? '0 15px' : '0 26px',scale:story ? '.954' : '1'},
-                {opacity:1,translate:'0 0',scale:'1'}
-              ],{id:'dens-enter',duration:story ? 820 : 570,delay,fill:'backwards',easing});
+                {opacity:heading ? .65 : .5,translate:heading ? '0 8px' : '0 14px'},
+                {opacity:1,translate:'0 0'}
+              ],{id:'dens-enter',duration:story ? 600 : 460,delay,fill:'backwards',easing});
             }
           },{rootMargin:'0px 0px -12px'});
           function visitCards(node, observe) {
@@ -1048,8 +1049,8 @@
           target.getAnimations().forEach(animation => {
             if (animation.id === 'dens-press') animation.cancel();
           });
-          target.animate([{scale:target === card ? '.984' : '.955'},{scale:'1'}],
-            {id:'dens-press',duration:300,easing});
+          target.animate([{scale:target === card ? '.995' : '.975'},{scale:'1'}],
+            {id:'dens-press',duration:220,easing});
         },{capture:true});
       }
 
@@ -1115,6 +1116,10 @@
         return '<section class="page-head"><div class="shell"><div><p class="eyebrow">' + esc(eyebrow) + '</p><h1>' + esc(title) + '</h1>' + (description ? '<p class="lead">' + esc(description) + '</p>' : '') + '</div></div></section>';
       }
       function emptyText(text) { return '<div class="empty"><p>' + esc(text) + '</p></div>'; }
+      function emptyWithLink(text, route, label) {
+        return '<div class="empty section-empty" data-slot="empty"><p>' + esc(text) + '</p>' +
+          '<button class="btn soft" data-slot="button" type="button" data-route="' + attr(route) + '">' + esc(label) + '</button></div>';
+      }
       function fieldsHtml(fields) {
         return '<dl class="field-grid">' + (fields || []).map(field => '<div class="field"><dt>' + esc(field.label) + '</dt><dd>' + esc(field.value) + '</dd></div>').join('') + '</dl>';
       }
@@ -1185,6 +1190,11 @@
           current.inert = false;
           current.removeAttribute('aria-hidden');
           showPhoto(current);
+          if (visitorMotionEnabled() && current.animate) {
+            const offset = delta > 0 ? '14px' : '-14px';
+            current.animate([{opacity:.25,translate:offset},{opacity:1,translate:'0px'}],
+              {id:'dens-story',duration:390,easing:'cubic-bezier(.2,.75,.2,1)'});
+          }
           region.querySelector('.story-position b').textContent = String(active+1).padStart(2,'0');
           region.querySelector('.story-position i').style.setProperty('--index',active);
           if (moveFocus) current.querySelector('button').focus({preventScroll:true});
@@ -1231,12 +1241,22 @@
         const scheduleDate = plan ? plan.dateLabel + ' · ' + worshipTime : 'Jadwal terbaru sedang disiapkan';
         const liveStatus = eventStatus(plan);
         const worshipTitle = plan?.isToday ? 'Ibadah hari ini' : 'Ibadah terdekat';
+        const serviceName = String(plan?.serviceType || worshipTitle)
+          .replace(/^IBADAH SABAT$/, 'Ibadah Sabat')
+          .replace(/^IBADAH RABU MALAM$/, 'Ibadah Rabu malam');
         const story = homeStories(activities);
         const title = visitorText(site, 'hero_title');
         const heading = title === visitorDefaults.hero_title[1]
           ? '<span>Selamat datang di</span> Galilea' : esc(title);
         const intro = visitorText(site, 'hero_description');
         const journal = activities.map((item,index) => activityCardHtml(item,index===0)).join('');
+        const shortcuts = [
+          ['visitor','map','Panduan berkunjung'],['favorites','star','Bacaan tersimpan'],
+          ['bible','book','Baca Alkitab'],['services','heart','Permohonan doa']
+        ].map(([route,mark,label]) =>
+          '<button class="v18-quick" data-slot="sidebar-item" type="button" data-route="'+route+'">'+
+          icon(mark)+'<strong>'+label+'</strong>'+icon('chevron')+'</button>'
+        ).join('');
         const homeAnnouncements = announcements.map(item => {const meta=announcementGroupMeta(announcementCategory(item));return '<article class="journal-note"><div class="button-row"><span class="chip brand">'+esc(meta.label)+'</span><span class="chip">'+esc(item.dateLabel||'Pengumuman')+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.summary||'Buka pengumuman untuk melihat detailnya.')+'</p><div class="button-row"><span class="chip '+(item.priority==='PENTING'?'gold':'')+'">'+esc(item.priority||'NORMAL')+'</span><button class="link-arrow" type="button" data-open-announcement="'+attr(item.id)+'">Baca pengumuman'+icon('arrow')+'</button></div></article>';}).join('');
         const nextWorship = plan
           ? '<button class="hero-next" type="button" data-route="today"><span class="hero-next-icon">'+icon('calendar')+'</span><span><small>'+esc(worshipTitle)+' · '+esc(plan.serviceType||'Ibadah')+'</small><strong>'+esc(plan.dateLabel)+' <span class="hero-time">'+esc(worshipTime)+'</span></strong></span>'+icon('chevron')+'</button>'
@@ -1253,7 +1273,13 @@
           '<div class="film-hero-actions"><button class="btn primary" type="button" data-route="schedule">Semua jadwal'+icon('arrow')+'</button>' +
           '<button class="btn ghost" type="button" data-route="visitor" aria-label="Panduan berkunjung">'+icon('map')+'<span>Panduan<span class="guide-detail"> berkunjung</span></span></button></div></div></section>' +
           '<section class="service-reel" aria-label="Informasi ibadah"><div class="service-reel-item"><small>Ibadah Sabat</small><strong>' + esc(site.sabbath_service) + '</strong></div><div class="service-reel-item"><small>Ibadah Rabu Malam</small><strong>' + esc(site.wednesday_service) + '</strong></div><div class="service-reel-item"><small>Lokasi</small><strong>' + esc(site.address) + '</strong></div></section>' +
-          '<section class="v18-today-hub"><div class="shell v18-today-grid"><article class="v18-today-card primary"><span class="v18-status">'+esc(liveStatus.label)+'</span><span class="service-name">'+esc(plan?.serviceType || worshipTitle)+'</span><h2>'+esc(plan ? scheduleDate : 'Jadwal ibadah sedang disiapkan.')+'</h2><p>Lihat petugas dan materi yang tersedia untuk '+esc(worshipTitle.toLowerCase())+'.</p><div class="button-row"><button class="btn primary" type="button" data-route="today">'+icon('church')+'Buka '+esc(worshipTitle.toLowerCase())+'</button><button class="btn ghost" type="button" data-calendar-today>'+icon('calendar')+'Tambah kalender</button></div></article><article class="v18-today-card"><p class="eyebrow">Akses cepat</p><div class="v18-quick-grid"><button class="v18-quick" type="button" data-route="visitor">'+icon('map')+'<strong>Baru berkunjung?</strong></button><button class="v18-quick" type="button" data-route="favorites">'+icon('star')+'<strong>Tersimpan</strong></button><button class="v18-quick" type="button" data-route="bible">'+icon('book')+'<strong>Baca Alkitab</strong></button><button class="v18-quick" type="button" data-route="services">'+icon('heart')+'<strong>Permohonan doa</strong></button></div></article></div></section>'+
+          '<section class="v18-today-hub"><div class="shell v18-today-grid">'+
+          '<article class="v18-today-card primary" data-slot="card"><span class="eyebrow">'+esc(liveStatus.label)+'</span>'+
+          '<h2>'+esc(serviceName)+'</h2><p class="service-name">'+esc(plan ? scheduleDate : 'Jadwal ibadah belum tersedia.')+'</p>'+
+          '<div class="button-row"><button class="btn primary" type="button" data-route="today">'+icon('church')+'Lihat detail ibadah</button>'+
+          (plan ? '<button class="btn ghost" type="button" data-calendar-today>'+icon('calendar')+'Tambah ke kalender</button>' : '')+
+          '</div></article><aside class="v18-today-card" data-slot="card"><p class="eyebrow">Akses cepat</p>'+
+          '<div class="v18-quick-grid" data-slot="sidebar-section">'+shortcuts+'</div></aside></div></section>'+
           (data.banners.length ? '<section class="section home-notices"><div class="shell">'+renderNotices()+'</div></section>' : '') +
 
           '<section class="cinema-chapter journal-stage"><div class="shell cinema-chapter-grid"><div><div class="chapter-heading"><h2>Kabar jemaat</h2></div>' + '<div class="journal-grid home-news-grid news-count-'+activities.length+'">' + (journal || emptyText('Belum ada berita terbaru.')) + '</div>' + (homeAnnouncements ? '<div class="home-announcements" aria-label="Pengumuman terbaru">'+homeAnnouncements+'</div>' : '') + '<div class="button-row" style="margin-top:36px"><button class="btn primary" type="button" data-route="activities">Lihat semua berita' + icon('arrow') + '</button><button class="btn" type="button" data-route="announcements">Agenda dan Pengumuman</button></div></div></div></section>' +
@@ -1412,8 +1438,17 @@
         const site = state.data.site;
         const missions = String(site.mission || '').split(/\n+/).filter(Boolean);
         const image = safeUrl(site.church_image_url);
+        const history = String(site.church_history || '').trim();
+        const hasHistory = history && !/^coming\s*soon[.!…]*$/i.test(history);
+        const since = site.church_established ? '<p class="eyebrow">Sejak ' + esc(site.church_established) + '</p>' : '';
+        const photo = image
+          ? '<img width="960" height="640" src="' + attr(image) + '" alt="Gereja Galilea">' : homeGallery('community-album');
         return pageHead('Gereja kami', site.about_title || site.church_name, visitorText(site, 'about_text')) +
-          '<section class="section"><div class="shell"><div class="grid grid-2"><article class="card card-pad"><span class="chip brand">Sejak ' + esc(site.church_established || '') + '</span><h2 style="margin-top:26px">Sejarah Galilea</h2><p class="lead">' + esc(site.church_history || '') + '</p></article><article class="card" style="min-height:430px;background:linear-gradient(145deg,var(--tone-800),var(--tone-600))">' + (image ? '<img src="' + attr(image) + '" alt="Gereja Galilea" style="width:100%;height:100%;object-fit:cover">' : '<div style="height:100%;display:grid;place-items:center;color:var(--tone-50)">' + icon('church') + '<strong>GMAHK Galilea Balikpapan</strong></div>') + '</article></div></div></section>' +
+          '<section class="section"><div class="shell community-story"><div>' + since +
+          (hasHistory ? '<h2>Sejarah Galilea</h2><p class="lead">' + esc(history) + '</p>'
+            : '<h2>Kehidupan jemaat</h2><p class="lead">Lihat foto dan cerita dari kegiatan jemaat Galilea di Balikpapan.</p>') +
+          '<button type="button" class="btn primary" data-slot="button" data-route="activities">Baca berita jemaat</button></div>' +
+          '<figure class="community-photo">' + photo + '</figure></div></section>' +
           '<section class="section"><div class="shell"><div class="grid grid-2"><article class="card card-pad"><p class="eyebrow">Visi</p><p class="quote">' + esc(site.vision || '') + '</p></article><article class="card card-pad"><p class="eyebrow">Misi</p><ul class="prose-list">' + missions.map(item => '<li>' + icon('check') + '<span>' + esc(item) + '</span></li>').join('') + '</ul></article></div></div></section>' +
           '<section class="section"><div class="shell"><button class="btn long-action primary" type="button" data-route="contact"><span>Alamat, jadwal ibadah, dan kontak gereja</span>' + icon('arrow') + '</button></div></section>';
       }
@@ -2044,7 +2079,13 @@
         try {
           state.hymnal = await getViewerHymnalCatalog();
           if (!$('#hymnal-content')) return;
-          $('#song-count').textContent = state.hymnal.count + ' lagu';
+          if (!Array.isArray(state.hymnal?.songs)) {
+            state.hymnal = null;
+            $('#song-count').textContent = '';
+            $('#hymnal-content').innerHTML = errorBox('Daftar lagu belum tersedia. Muat ulang halaman untuk mencoba lagi.');
+            return;
+          }
+          $('#song-count').textContent = (state.hymnal.count ?? state.hymnal.songs.length) + ' lagu';
           const selector=$('#hymnal-select');
           if(selector){selector.innerHTML='<option value="">Pilih Lagu Tema atau Lagu Sion</option>'+(state.data.themeSong?'<option value="theme">Lagu Tema — '+esc(state.data.themeSong.title)+'</option>':'')+(state.hymnal.songs||[]).map(song=>'<option value="'+attr(song.number)+'">'+esc(song.number+' · '+song.title)+'</option>').join('');selector.value='';}
           loadDownloadArchives();
@@ -2788,7 +2829,7 @@
           '<span class="visitor-guide-icon">'+icon(item[0])+'</span><h3>'+esc(item[1])+'</h3><p>'+esc(item[2] || item[3])+'</p>'+
           '<a class="link-arrow" href="'+attr(contactWithMessage(site,'Shalom, saya ingin berkunjung ke Galilea. Boleh minta informasi tentang '+item[1].toLowerCase()+'?'))+'" target="_blank" rel="noopener">Tanyakan ke pengurus'+icon('external')+'</a></article>').join('');
         const visual = photo ? '<figure class="visitor-location-photo"><img src="'+attr(photo)+'" alt="'+(entrance?'Pintu masuk gereja':'Foto gereja yang diterbitkan pengurus')+'" loading="lazy" decoding="async"><figcaption>'+(entrance?'Pintu masuk gereja':'Foto gereja dari pengurus')+'</figcaption></figure>' : '';
-        return pageHead('Selamat datang','Baru pertama ke Galilea?','Cek jam ibadah, alamat, dan petunjuk jalan sebelum berangkat.')+
+        return pageHead('Selamat datang','Berkunjung ke Galilea','Temukan jam ibadah, petunjuk jalan, dan informasi untuk keluarga Anda.')+
           '<section class="section"><div class="shell"><article class="visitor-arrival'+(photo?' has-photo':'')+'"><div class="visitor-arrival-copy"><p class="eyebrow">Rencanakan kunjungan</p><h2>Jam ibadah dan lokasi</h2><dl class="visitor-visit-details"><div><dt>Ibadah Sabat</dt><dd>'+esc(site.sabbath_service)+'</dd></div><div><dt>Ibadah Rabu Malam</dt><dd>'+esc(site.wednesday_service)+'</dd></div><div><dt>Alamat</dt><dd>'+esc(site.address)+'</dd></div></dl><div class="button-row"><a class="btn primary" href="'+attr(mapsUrl(site))+'" target="_blank" rel="noopener">'+brandIcon('maps')+'Petunjuk arah</a><button class="btn" type="button" data-route="schedule">'+icon('calendar')+'Lihat jadwal</button></div></div>'+visual+'</article><div class="visitor-guide-grid">'+guideCards+'</div><aside class="visitor-help"><div><h3>Perlu bantuan saat datang?</h3><p>Beri tahu pengurus apa yang perlu disiapkan.</p></div><a class="btn whatsapp" href="'+attr(contactWithMessage(site,'Shalom, saya berencana berkunjung ke Galilea dan ingin meminta bantuan untuk kunjungan saya.'))+'" target="_blank" rel="noopener">'+brandIcon('whatsapp')+'Hubungi pengurus</a></aside></div></section>';
       }
 
@@ -2818,7 +2859,10 @@
 
       function renderActivities() {
         const items=state.data.activities||[];
-        return pageHead('Kegiatan gereja', 'Berita Jemaat', 'Baca cerita kegiatan jemaat, lihat fotonya, atau bagikan ke teman.') + '<section class="section activity-archive"><div class="shell"><div class="v18-toolbar"><strong>'+esc(items.length)+' berita ditemukan</strong>'+'</div><div class="activity-cinema-grid">' + (items.length ? items.map((item,index) => activityCardHtml(item,index===0)).join('') : '<div class="v18-empty">Belum ada berita yang diterbitkan.</div>') + '</div></div></section>';
+        return pageHead('Kegiatan gereja', 'Berita Jemaat', 'Cerita dan foto dari kegiatan jemaat Galilea di Balikpapan.') +
+          '<section class="section activity-archive"><div class="shell"><div class="activity-cinema-grid">' +
+          (items.length ? items.map((item,index) => activityCardHtml(item,index===0)).join('')
+            : emptyWithLink('Belum ada berita baru.', 'announcements', 'Lihat agenda jemaat')) + '</div></div></section>';
       }
 
       function activityExcerptText(value) {
@@ -2827,14 +2871,16 @@
         div.innerHTML = String(value).replace(/<br\s*\/?>/gi, ' ');
         let text = div.textContent || div.innerText || '';
         text = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u200B-\u200D\uFEFF]/g, '');
-        return text.replace(/\s+/g, ' ').trim();
+        // The date and venue already appear above the preview. Preserve the full article.
+        return text.replace(/\s+/g, ' ').trim()
+          .replace(/^Balikpapan,\s*\d{1,2}\s+[A-Za-z]+\s+\d{4}\s*(?:[.\u2013\u2014-]\s*)?(?=[A-Z])/, '');
       }
 
       function activityCardHtml(item, featured) {
         const cover = safeUrl(item.coverUrl || (item.media && item.media.find(m => m.mimeType.startsWith("image/")) ? item.media.find(m => m.mimeType.startsWith("image/")).url : "") || (item.photos || [])[0]);
         return '<article class="activity-film ' + (featured?'featured':'') + '">' +
           '<button class="activity-film-hit" type="button" data-open-activity="' + attr(item.id) + '" aria-label="Buka kegiatan ' + attr(item.title) + '"></button>' +
-          '<div class="activity-film-media">' + (cover?'<img src="' + attr(cover) + '" alt="' + attr(item.title) + '" loading="lazy" decoding="async">':'<span class="activity-film-placeholder">' + icon('image') + '</span>') + '<span class="film-shade"></span></div>' +
+          '<div class="activity-film-media">' + (cover?'<img width="960" height="600" src="' + attr(cover) + '" alt="' + attr(item.title) + '" loading="lazy" decoding="async">':'<span class="activity-film-placeholder">' + icon('image') + '</span>') + '</div>' +
           '<div class="activity-film-copy"><div class="film-meta"><span>' + esc(item.dateLabel || 'Berita Jemaat') + '</span><span>' + esc(item.location || 'GMAHK Galilea') + '</span></div><h3>' + esc(item.title) + '</h3><p>' + esc(activityExcerptText(item.description)) + '</p><div class="film-cta"><span>Baca berita</span>' + icon('arrow') + (item.photoCount?'<small>' + esc(item.photoCount) + ' foto</small>':'') + '</div></div></article>';
       }
 
@@ -2941,12 +2987,26 @@
       function renderAnnouncements() {
         const items=Array.isArray(state.data.announcements)?state.data.announcements:[];
         const groups=ANNOUNCEMENT_GROUPS.map(meta=>({meta,items:items.filter(item=>announcementCategory(item)===meta.id)})).filter(group=>group.items.length);
-        const sections=groups.map(group=>'<section class="announcement-group" id="announcement-'+attr(group.meta.id.toLowerCase().replace(/\s+/g,'-'))+'"><div class="announcement-group-head"><div><p class="eyebrow">'+esc(group.meta.label)+'</p><h2>'+esc(group.meta.label)+'</h2><p class="muted">'+esc(group.meta.hint)+'</p></div><button class="btn primary" type="button" data-present-announcements="'+attr(group.meta.id)+'">'+icon('external')+'Mode layar <span class="announcement-group-count">'+group.items.length+'</span></button></div><div class="grid grid-2">'+group.items.map(announcementCardHtml).join('')+'</div></section>').join('');
-        return pageHead('Informasi Ibadah','Agenda dan Pengumuman','Cek agenda gereja dan perubahan jadwal. Pilih kategori untuk melihat pengumuman.')+'<section class="section"><div class="shell">'+announcementSummaryHtml(items)+(sections?'<div class="announcement-groups">'+sections+'</div>':emptyText('Belum ada agenda atau pengumuman baru.'))+'</div></section>';
+        const sections=groups.map(group=>'<section class="announcement-group" id="announcement-'+attr(group.meta.id.toLowerCase().replace(/\s+/g,'-'))+'"><div class="announcement-group-head"><div><h2>'+esc(group.meta.label)+'</h2><p class="muted">'+esc(group.meta.hint)+'</p></div><button class="btn primary" type="button" data-present-announcements="'+attr(group.meta.id)+'">'+icon('external')+'Mode layar <span class="announcement-group-count">'+group.items.length+'</span></button></div><div class="grid grid-2">'+group.items.map(announcementCardHtml).join('')+'</div></section>').join('');
+        return pageHead('Informasi ibadah','Agenda dan Pengumuman',items.length ? 'Pilih kategori untuk melihat agenda dan perubahan jadwal.' : '')+
+          '<section class="section"><div class="shell">'+announcementSummaryHtml(items)+(sections?'<div class="announcement-groups">'+sections+'</div>':emptyWithLink('Belum ada agenda atau pengumuman baru.','schedule','Lihat jadwal ibadah'))+'</div></section>';
       }
       function renderGallery() {
-        const items=state.data.gallery||[];
-        return pageHead('Kegiatan jemaat', 'Galeri foto', 'Pilih foto untuk melihatnya lebih dekat.') + '<section class="section"><div class="shell">' + (items.length ? '<div class="gallery-grid">' + items.map(item => '<figure class="card gallery-item lift"><button type="button" class="activity-film-hit" data-story-photo="'+attr(item.imageUrl)+'" aria-label="Perbesar '+attr(item.title||'foto')+'"></button><img src="' + attr(item.imageUrl) + '" alt="' + attr(item.title || 'Galeri Galilea') + '" loading="lazy"><figcaption><strong>' + esc(item.title || '') + '</strong><br>' + esc(item.caption || '') + '</figcaption></figure>').join('') + '</div>' : '<div class="v18-empty">Belum ada foto yang diterbitkan.</div>') + '</div></section>';
+        // Keep curated galleries intact. When empty, show only covers already
+        // visible in public news, with the title and date of the source story.
+        const photoUrl = url => /^\/assets\//.test(url) ? url : safeUrl(url);
+        const curated = (state.data.gallery || []).filter(item => photoUrl(item.imageUrl));
+        const items = curated.length ? curated : (state.data.activities || []).map(story => ({
+          imageUrl: photoUrl(story.coverUrl) || photoUrl(story.photos?.[0]),
+          title: story.title, caption: story.dateLabel
+        })).filter(item => item.imageUrl);
+        const gallery = items.length ? '<div class="gallery-grid">' + items.map(item =>
+          '<figure class="card gallery-item lift"><button type="button" class="activity-film-hit" data-story-photo="'+attr(item.imageUrl)+'" aria-label="Perbesar '+attr(item.title||'foto')+'"></button>'+
+          '<img width="960" height="640" src="' + attr(item.imageUrl) + '" alt="' + attr(item.title || 'Galeri Galilea') + '" loading="lazy" decoding="async">'+
+          (item.title || item.caption ? '<figcaption><strong>' + esc(item.title || '') + '</strong>' + (item.caption ? '<span>'+esc(item.caption)+'</span>' : '')+'</figcaption>' : '')+'</figure>').join('') + '</div>'
+          : emptyWithLink('Belum ada foto kegiatan.', 'activities', 'Buka Berita Jemaat');
+        const caption = curated.length ? 'Pilih foto untuk memperbesar.' : 'Foto dari Berita Jemaat. Pilih foto untuk memperbesar.';
+        return pageHead('Kegiatan jemaat', 'Galeri foto', items.length ? caption : '') + '<section class="section"><div class="shell">' + gallery + '</div></section>';
       }
 
       function renderServices() {
@@ -2960,14 +3020,26 @@
           '<div class="field-control"><label for="service-privacy">Siapa yang boleh membaca?</label><select id="service-privacy" name="privacy" required><option value="TIM_PELAYANAN">Tim pelayanan</option><option value="GEMBALA">Hanya gembala atau peninjau senior</option><option value="ANONIM">Boleh dibagikan tanpa nama</option></select></div>'+
           '<input class="sr-only" name="website" tabindex="-1" autocomplete="off" aria-label="Biarkan kosong"><label class="check"><input type="checkbox" name="consent" required><span>Saya setuju pengurus menyimpan data ini untuk menindaklanjuti permohonan saya.</span></label>'+
           '<button class="btn primary" type="submit" id="service-submit">Kirim permohonan'+icon('send')+'</button><div id="service-result" role="status" aria-live="polite" tabindex="-1"></div></form>';
-        return pageHead('Hubungi kami','Layanan Jemaat','Pilih layanan dan tentukan siapa yang boleh membaca pesan Anda.')+
+        return pageHead('Hubungi kami','Layanan Jemaat','Pilih layanan yang Anda perlukan dan siapa yang boleh membaca pesan Anda.')+
           '<section class="section"><div class="shell contact-layout services-layout"><article class="card card-pad service-form-card"><h2>Apa yang bisa kami bantu?</h2>'+form+'</article><aside class="service-sidebar"><article class="card card-pad"><p class="eyebrow">Setelah dikirim</p><h3>Apa selanjutnya?</h3><ol class="service-next-steps"><li>Simpan nomor permohonan Anda.</li><li>Pesan dibaca sesuai pilihan privasi Anda.</li><li>Jika perlu, pengurus akan menghubungi Anda lewat WhatsApp.</li></ol><p class="service-response-time">'+esc(responseTime)+'</p><a class="btn" href="'+attr(whatsappUrl(site))+'" target="_blank" rel="noopener">'+brandIcon('whatsapp')+'Tanya lewat WhatsApp</a></article><article class="card card-pad"><h3>Pilihan layanan</h3><ul class="service-types">'+types.map(type => '<li>'+esc(type)+'</li>').join('')+'</ul></article></aside></div></section>';
       }
 
       function renderFaq() {
         const items = state.data.faq;
         const categories = Array.from(new Set(items.map(item => item.category)));
-        return pageHead('Bantuan Jemaat', 'Tanya jawab', 'Ketik kata kunci atau pilih topik di bawah.') + '<section class="section faq-section" style="padding-top:10px"><div class="shell"><article class="faq-welcome"><div><span class="chip brand">Pertanyaan lain</span><h2>Mau tanya langsung?</h2></div><button class="btn primary" type="button" data-route="services">Hubungi pengurus' + icon('arrow') + '</button></article><div class="faq-tools"><div class="search-box"><input id="faq-search" type="search" value="' + attr(state.faqQuery) + '" placeholder="Coba ketik “unduh jadwal”">' + icon('search') + '</div><div class="faq-category-tabs"><button class="tab ' + (state.faqCategory==='Semua'?'active':'') + '" type="button" data-faq-category="Semua">Semua</button>' + categories.map(category=>'<button class="tab ' + (state.faqCategory===category?'active':'') + '" type="button" data-faq-category="' + attr(category) + '">' + esc(category) + '</button>').join('') + '</div></div><div id="faq-results">' + faqResultsHtml() + '</div><article class="card faq-contact-card"><div><p class="eyebrow">Masih perlu bantuan?</p><h3>Hubungi pengurus</h3><p class="muted">Kirim pesan lewat Layanan Jemaat atau WhatsApp.</p></div><div class="button-row"><button class="btn primary" type="button" data-route="services">Buka layanan jemaat' + icon('arrow') + '</button><a class="btn" href="' + attr(whatsappUrl(state.data.site)) + '" target="_blank" rel="noopener">' + brandIcon('whatsapp') + 'WhatsApp</a></div></article></div></section>';
+        const topics = ['Semua',...categories].map(category => {
+          const current = category === state.faqCategory;
+          return '<button class="tab' + (current ? ' active' : '') + '" data-slot="toggle-group-item" type="button" aria-pressed="'+current+'" data-faq-category="'+attr(category)+'">'+esc(category)+'</button>';
+        }).join('');
+        return pageHead('Bantuan jemaat','Tanya jawab','Cari jawaban tentang jadwal, bahan ibadah, atau cara menggunakan situs ini.') +
+          '<section class="section faq-section"><div class="shell"><div class="faq-tools">'+
+          '<div class="search-box">'+icon('search')+'<input id="faq-search" data-slot="input" aria-label="Cari pertanyaan" type="search" value="'+attr(state.faqQuery)+'" placeholder="Cari pertanyaan"></div>'+
+          '<div class="faq-category-tabs" data-slot="toggle-group" role="group" aria-label="Topik pertanyaan">'+topics+'</div></div>'+
+          '<div id="faq-results">'+faqResultsHtml()+'</div>'+
+          '<article class="card faq-contact-card"><div><h3>Masih ada pertanyaan?</h3>'+
+          '<p class="muted">Kirim pesan kepada pengurus lewat formulir atau WhatsApp.</p></div>'+
+          '<div class="button-row"><button class="btn primary" type="button" data-route="services">Buka formulir layanan</button>'+
+          '<a class="btn" href="'+attr(whatsappUrl(state.data.site))+'" target="_blank" rel="noopener">'+brandIcon('whatsapp')+'WhatsApp</a></div></article></div></section>';
       }
 
       function faqResultsHtml() {
@@ -2987,7 +3059,7 @@
           ['mail','Email',site.email],['calendar','Ibadah Sabat',site.sabbath_service],
           ['clock','Ibadah Rabu Malam',site.wednesday_service]
         ].filter(row => row[2]).map(row => '<div class="contact-row"><span class="contact-icon">'+icon(row[0])+'</span><div><small>'+esc(row[1])+'</small><strong>'+esc(row[2])+'</strong></div></div>').join('');
-        return pageHead('Kunjungi kami','Kontak Gereja','Cek jam ibadah atau hubungi kami sebelum berkunjung.')+
+        return pageHead('Kunjungi kami','Kontak Gereja','Ada pertanyaan sebelum datang? Hubungi pengurus lewat WhatsApp atau email.')+
           '<section class="section"><div class="shell contact-layout"><article class="card card-pad"><h2>Alamat dan kontak</h2><div class="contact-list">'+rows+'<div class="contact-row"><span class="contact-icon">'+brandIcon('instagram')+'</span><div><small>Instagram</small><strong><a href="'+attr(instagramLink)+'" target="_blank" rel="noopener">'+esc(instagramName)+'</a></strong></div></div></div><div class="button-row"><a class="btn primary" href="'+attr(whatsappUrl(site))+'" target="_blank" rel="noopener">'+brandIcon('whatsapp')+'WhatsApp</a><button class="btn" type="button" data-route="visitor">Panduan berkunjung</button></div></article><article class="card map-embed contact-map"><iframe src="'+attr(mapEmbed)+'" title="Peta lokasi GMAHK Galilea Balikpapan" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="map-overlay"><div><strong>GMAHK Galilea Balikpapan</strong><br><span class="small muted">'+esc(site.address)+'</span></div><a class="btn primary" href="'+attr(mapsUrl(site))+'" target="_blank" rel="noopener">'+brandIcon('maps')+'Petunjuk arah</a></div></article></div></section>';
       }
 
@@ -3535,7 +3607,14 @@
         const announcementButton=event.target.closest('[data-open-announcement]');
         if(announcementButton)return openAnnouncement(announcementButton.dataset.openAnnouncement);
         const storyPhoto=event.target.closest('[data-story-photo]');
-        if(storyPhoto){const image=$('#photo-dialog-image');image.src=storyPhoto.dataset.storyPhoto;$('#photo-dialog').showModal();return;}
+        if (storyPhoto) {
+          const image = $('#photo-dialog-image');
+          const source = storyPhoto.closest('figure') || storyPhoto;
+          image.alt = source.querySelector('img')?.alt || 'Dokumentasi kegiatan';
+          image.src = storyPhoto.dataset.storyPhoto;
+          $('#photo-dialog').showModal();
+          return;
+        }
         const activityShare=event.target.closest('[data-share-activity]');
         if(activityShare){const item=(state.data.activities||[]).find(activity=>String(activity.id)===String(activityShare.dataset.shareActivity));if(item)return shareWhatsApp(activityShareText(item),location.origin+'/berita/'+encodeURIComponent(item.id));}
         const mediaShare=event.target.closest('[data-share-media]');
@@ -3559,7 +3638,16 @@
         const sabbathTab = event.target.closest('[data-sabbath-tab]');
         if (sabbathTab) { state.sabbathTab = sabbathTab.dataset.sabbathTab; render(); return; }
         const faqCategory = event.target.closest('[data-faq-category]');
-        if (faqCategory) { state.faqCategory=faqCategory.dataset.faqCategory; render(); return; }
+        if (faqCategory) {
+          state.faqCategory = faqCategory.dataset.faqCategory;
+          $$('[data-faq-category]').forEach(button => {
+            const selected = button === faqCategory;
+            button.classList.toggle('active',selected);
+            button.setAttribute('aria-pressed',String(selected));
+          });
+          $('#faq-results').innerHTML = faqResultsHtml();
+          return;
+        }
         const lesson = event.target.closest('[data-lesson-id]');
         if (lesson) return openLesson(lesson.dataset.lessonId);
         const lessonDownload = event.target.closest('[data-download-lesson-id]');
