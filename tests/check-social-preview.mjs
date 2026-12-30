@@ -9,6 +9,13 @@ const root=new URL('../',import.meta.url);
 const manifest=JSON.parse(fs.readFileSync(new URL('public-dist/social-revision.json',root)));
 assert.equal(manifest.revision,previewRevision(),'Built metadata uses the current design hash');
 const html=fs.readFileSync(new URL('public-dist/index.html',root),'utf8');
+for (const [,asset] of html.matchAll(/(?:href|src)="(\/[^"?]+\.(?:js|css|webmanifest))(?:\?[^"]*)?"/g)) {
+  assert.ok(fs.existsSync(new URL('public-dist'+asset,root)), 'Missing public asset '+asset);
+}
+assert.ok(fs.existsSync(new URL('public-dist/majelis-galilea/viewer/index.html',root)));
+for (const file of ['majelis-galilea/README.md','majelis-galilea/viewer/vercel.json','apps-script-backend','tests']) {
+  assert.ok(!fs.existsSync(new URL('public-dist/'+file,root)), 'Unexpected public file '+file);
+}
 assert.equal((html.match(new RegExp(manifest.imagePath,'g'))||[]).length,4,'OG, Twitter and schema share the versioned image');
 const png=fs.readFileSync(new URL('public-dist'+manifest.imagePath,root));
 const screenshotPath=new URL('../assets/social/home-latest.png',import.meta.url);

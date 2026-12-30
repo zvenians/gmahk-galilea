@@ -7,7 +7,6 @@ on:
   push:
     branches:
       - main
-      - feat/live-home-thumbnail-20261106
     paths:
       - scripts/capture-home-thumbnail.mjs
       - .github/workflows/home-share-thumbnail.yml

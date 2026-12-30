@@ -351,6 +351,28 @@ adminHandler({method: 'GET', query: {open: '1'}}, response);
 assert.equal(response.statusCode, 307);
 assert.match(response.body, /page=admin/);
 
+// Both former local admin shortcuts must be rejected before reaching Apps Script.
+let adminCalls = 0;
+globalThis.fetch = async () => {
+  adminCalls++;
+  return Response.json({ok: true, data: {title: 'Galilea'}});
+};
+try {
+  for (const [method, args] of [['adminListEntity', ['themeSong']], ['adminRunSystemAction', ['purgeCache']], ['adminSaveWorkflow', []]]) {
+    response = mockResponse();
+    await adminHandler({method: 'POST', body: {method, args}}, response);
+    assert.equal(response.statusCode, 403);
+  }
+  assert.equal(adminCalls, 0);
+  response = mockResponse();
+  await adminHandler({method: 'POST', body: {method: 'getWebsiteData', args: []}}, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.title, 'Galilea');
+  assert.equal(adminCalls, 1);
+} finally {
+  globalThis.fetch = nativeFetch;
+}
+
 // TEST 7: No stale hardcoded deployment ID in api/admin.js source
 const adminSource = read('api/admin.js');
 assert.doesNotMatch(adminSource, /AKfycbxOkCVxWcipB8IY6Y9ToTuWfJ/, 'api/admin.js tidak boleh mengandung hardcoded deployment ID');

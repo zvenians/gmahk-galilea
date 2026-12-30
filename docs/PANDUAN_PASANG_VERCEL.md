@@ -1,37 +1,27 @@
-# Cara Pasang Galilea Cinematic V16 ke Vercel
+# Panduan Vercel untuk GMAHK Galilea
 
-Ikuti urutan ini. Anda tidak perlu mengubah `Code.gs`.
+Jika situs sudah terhubung ke Vercel, gunakan proyek yang sedang melayani domain Galilea. Bagian A hanya diperlukan saat menyiapkan koneksi Apps Script untuk pertama kali.
 
 ## Bagian A — Sambungkan Apps Script ke Vercel
 
-### 1. Tambahkan satu file baru
+### 1. Periksa sumber Apps Script
 
-Di project Apps Script Galilea yang sekarang:
-
-1. Klik tanda **+** di sebelah Files.
-2. Pilih **Script**.
-3. Beri nama `VercelApi`.
-4. Buka file `apps-script-backend/VercelApi.gs` dari paket ini.
-5. Salin seluruh isinya ke file `VercelApi.gs` di Apps Script.
-6. Simpan.
-
-Jangan menghapus `Code.gs`, `Website.gs`, `Admin.gs`, `Index.html`, atau `Admins.html`.
+Pastikan proyek Apps Script memuat sumber dari [apps-script-backend](../apps-script-backend), termasuk `VercelApi.gs`, `Website.gs`, `Admin.gs` dan `Admins.html`. Gunakan proyek yang terhubung ke spreadsheet jemaat yang sesuai.
 
 ### 2. Buat secret penghubung
 
 1. Pada daftar fungsi di bagian atas editor, pilih `generateGalileaVercelSecret`.
 2. Klik **Run/Jalankan**.
 3. Izinkan akses jika diminta.
-4. Buka **Execution log**.
-5. Salin teks panjang setelah `GALILEA_API_SECRET=`. Simpan sementara di Notepad.
+4. Di **Project Settings → Script Properties**, gunakan nilai `GALILEA_VERCEL_API_SECRET` untuk mengisi `GALILEA_API_SECRET` di Vercel. Fungsi ini mempertahankan secret yang masih valid.
 
-Secret ini jangan dibagikan ke grup jemaat dan jangan ditulis di `index.html`.
+Simpan secret hanya di konfigurasi server. Jangan menyalinnya ke log, Git, atau kode browser.
 
 ### 3. Buat deployment khusus API
 
 1. Klik **Deploy → New deployment**.
 2. Pilih **Web app**.
-3. Description: `Galilea API Cinematic V16`.
+3. Beri deskripsi `Galilea API`.
 4. Execute as: **Me**.
 5. Who has access: **Anyone**.
 6. Klik **Deploy**.
@@ -43,7 +33,7 @@ Deployment ini aman untuk viewer karena semua fungsi yang diizinkan dibatasi dal
 
 1. Klik **Deploy → New deployment** lagi.
 2. Pilih **Web app**.
-3. Description: `Galilea Admin Cinematic V16`.
+3. Beri deskripsi `Galilea Admin`.
 4. Execute as: **User accessing the web app**.
 5. Who has access: pilih pengguna yang memiliki **akun Google** atau organisasi gereja Anda.
 6. Klik **Deploy**.
@@ -53,25 +43,17 @@ Deployment admin harus berbeda dari deployment API. Inilah yang membuat login Gm
 
 ## Bagian B — Deploy folder ke Vercel
 
-### Cara paling mudah melalui terminal
+### Periksa proyek sebelum deploy
 
-1. Ekstrak paket ini.
-2. Buka terminal di dalam folder `galilea-vercel-v16`.
-3. Jalankan:
+Dari direktori utama repositori, jalankan
 
 ```bash
-npx vercel
+npm ci
+npm run check
+npm run build
 ```
 
-4. Jawab pertanyaan awal:
-
-- Set up and deploy? **Y**
-- Link to existing project? **N** untuk project baru
-- Project name: `gmahk-galilea-balikpapan`
-- Directory: tekan **Enter** karena sudah berada di folder yang benar
-- Modify settings? **N**
-
-Deployment pertama boleh belum memuat data karena environment variable belum dimasukkan.
+Gunakan direktori utama repositori untuk situs jemaat. [vercel.json](../vercel.json) mengatur keluaran ke `public-dist/`. Direktori `majelis-galilea/viewer` memiliki konfigurasi tersendiri untuk proyek Majelis. Jika menggunakan CLI, jalankan `npx vercel link` dan pilih proyek yang sesuai sebelum membuat preview.
 
 ### Tambahkan tiga Environment Variables
 
@@ -81,15 +63,11 @@ Di Dashboard Vercel buka project → **Settings → Environment Variables**, lal
 | --- | --- |
 | `GALILEA_APPS_SCRIPT_API_URL` | `https://script.google.com/macros/s/DEPLOYMENT_ID/exec` |
 | `GALILEA_APPS_SCRIPT_ADMIN_URL` | `https://script.google.com/macros/s/DEPLOYMENT_ID/exec` |
-| `GALILEA_API_SECRET` | Secret dari Execution log langkah A2 |
+| `GALILEA_API_SECRET` | Nilai properti skrip pada langkah A2 |
 
-Centang **Production**, **Preview**, dan **Development** untuk ketiganya. Nama key harus persis sama dan secret tidak boleh memakai spasi di depan/belakang.
+Gunakan URL dan secret yang sesuai untuk tiap lingkungan. Periksa nama variabel di [`.env.example`](../.env.example).
 
-Environment variable baru hanya berlaku pada deployment baru. Karena itu, setelah menyimpan ketiganya jalankan:
-
-```bash
-npx vercel --prod
-```
+Perubahan konfigurasi berlaku pada deployment baru. Periksa preview dengan langkah di bawah sebelum merilis ke produksi.
 
 ## Bagian C — Tes setelah deploy
 
@@ -133,24 +111,15 @@ Anda akan diarahkan ke Google Apps Script lalu login dengan Gmail yang terdaftar
 
 ## Jika data Spreadsheet berubah
 
-Perubahan jadwal, kegiatan, pengumuman, pengurus, dan konten spreadsheet tidak memerlukan deploy Vercel ulang. Viewer mengambil data terbaru dari Apps Script. Cache data utama berlaku sekitar 60 detik; materi harian mempunyai kunci tanggal WITA dan diperbarui saat hari berganti.
+Perubahan konten spreadsheet tidak memerlukan deploy Vercel ulang. Viewer mengambil data dari Apps Script dan menyimpan sebagian data di perangkat. Materi harian mengikuti tanggal WITA.
 
 ## Jika kode Apps Script berubah
 
-1. Simpan perubahan di Apps Script.
-2. Buka **Deploy → Manage deployments**.
-3. Edit deployment API dan deployment admin.
-4. Pilih **New version** lalu deploy keduanya.
-
-URL deployment tidak berubah bila deployment lama diedit. Environment variable Vercel juga tidak perlu diganti.
+Periksa hasil **Apps Script Auto-Sync** di GitHub Actions setelah perubahan backend masuk ke `main`. Pastikan deployment Admin dan API berhasil diperbarui. Lihat [panduan rilis dan kuota versi](../README.md#apps-script-version-capacity-and-recovery) jika proses berhenti.
 
 ## Jika kode Vercel berubah
 
-Jalankan kembali:
-
-```bash
-npx vercel --prod
-```
+Periksa hasil build dan preview Vercel pada pull request. Setelah perubahan masuk ke `main`, periksa deployment produksi pada proyek Vercel yang sama.
 
 ## Pemecahan masalah singkat
 
@@ -158,4 +127,4 @@ npx vercel --prod
 - **Backend mengirim HTML:** `VercelApi.gs` belum ikut dalam versi deployment API terbaru.
 - **Admin tidak mengenali Gmail:** Anda memakai URL deployment API untuk admin. Isi `GALILEA_APPS_SCRIPT_ADMIN_URL` dengan deployment yang berjalan sebagai **User accessing the web app**.
 - **Perubahan environment variable tidak terbaca:** lakukan redeploy karena perubahan env tidak diterapkan pada deployment lama.
-- **Data lama:** muat ulang paksa sekali. Sesudah itu cache V16 memakai nama baru dan tidak bercampur dengan cache V15.
+- Jika data masih lama, muat ulang saat perangkat terhubung ke internet dan periksa versi aset di `index.html` dan `sw.js`.
