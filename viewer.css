@@ -228,7 +228,7 @@
     [data-theme="dark"] .tab.active { color: #142018; background: var(--brand); }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; }
     .field-control { display: grid; gap: 6px; }
-    .field-control label { color: var(--text-faint); font-size: .67rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .field-control :is(label,.field-label) { color: var(--text-faint); font-size: .67rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     input, select, textarea { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: var(--surface); padding: 10px 13px; }
     textarea { min-height: 130px; resize: vertical; }
     input::placeholder, textarea::placeholder { color: var(--text-faint); opacity: .85; }
@@ -1229,8 +1229,9 @@
     .toolbar{align-items:center;gap:16px;border-radius:18px}.tabs{scrollbar-width:none}.tab{flex:0 0 auto;color:var(--text-soft)}.tab.active{color:#fff;background:var(--brand-strong)}[data-theme="dark"] .tab.active{color:#0d1a12;background:var(--brand)}
     .next-card,.devotional-card,.lesson-feature,.resource-feature{border-radius:28px}.field-grid{align-items:start}.field dd{overflow-wrap:anywhere}
     .schedule-card,.library-card,.media-tile{min-width:0}.schedule-grid,.grid{align-items:stretch}.schedule-actions{flex-wrap:wrap}
-    .bible-layout{grid-template-columns:minmax(250px,320px) minmax(0,1fr);align-items:start}.bible-sidebar{position:sticky;top:116px;padding:26px}
-    .bible-controls{display:grid;gap:14px}.bible-testaments{display:grid;grid-template-columns:1fr 1fr;gap:7px}.bible-testaments button{min-height:40px;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft);color:var(--text-soft);font-weight:760}.bible-testaments button.active{color:#fff;background:var(--brand-strong)}
+    .bible-layout{grid-template-columns:minmax(250px,344px) minmax(0,1fr);align-items:start}
+    .bible-sidebar{position:sticky;top:80px;padding:clamp(16px,4vw,22px)}
+    .bible-controls{display:grid;gap:16px}
     .verse.is-target{margin-inline:-10px;padding-inline:10px;border-radius:12px;background:var(--gold-soft);box-shadow:inset 3px 0 0 var(--gold)}
     /* GALILEA-BIBLE-SEARCH · hanya area pencarian, tidak menyentuh gaya pembaca ayat */
     .bible-search{display:grid;gap:9px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
@@ -3328,9 +3329,11 @@
 #reader-dialog .song-size-group{flex-shrink:0}
 #reader-dialog :is(.modal-head strong,.song-reader-hero h2){overflow-wrap:anywhere!important}
 
-/* Lagu layar penuh: satu ayat atau reff per slide; header dan latar tetap. */
-.presentation-song-layout.lyrics-slide{display:block;width:100%;max-width:none;min-height:0}
-.lyrics-slide .presentation-copy{width:100%;font-size:calc(clamp(2rem,5.2vw,6.2rem) * var(--present-scale));line-height:1.2;text-align:left;white-space:normal;text-wrap:wrap}
+/* Alkitab dan Lagu Sion menggunakan tata letak yang sama saat diukur dan ditampilkan. */
+.presentation-text-slide{width:100%;min-width:0;min-height:0}
+.presentation-text-slide .presentation-copy{width:100%;font-size:calc(clamp(2rem,5.2vw,6.2rem) * var(--present-scale));line-height:1.2;text-align:left;white-space:normal;text-wrap:wrap}
+/* Setiap langkah pengukuran harus langsung memakai ukuran kandidat. */
+#presentation-shell .presentation-fit-measure .presentation-copy{transition:none!important}
 .presentation-shell:is([data-presentation-kind="song"],[data-presentation-kind="bible"]) .presentation-main{height:100%!important;min-height:0!important;padding-bottom:var(--presentation-footer-reserve,120px)!important}
 .presentation-shell:is([data-presentation-kind="song"],[data-presentation-kind="bible"]) .presentation-stage{overflow:hidden}
 .presentation-shell:is([data-presentation-kind="song"],[data-presentation-kind="bible"]) .presentation-stage.is-fitting{align-content:start}

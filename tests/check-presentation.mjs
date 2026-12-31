@@ -40,7 +40,7 @@ const initialMarkup=$('#app').innerHTML;
 assert.doesNotThrow(()=>context.render(),'Rendering before bootstrap must be safe');
 assert.equal($('#app').innerHTML,initialMarkup,'Keep the loading/error message visible');
 // Execute the actual production functions, without starting unrelated site/network code.
-for(const name of ['clampPresentationScale','presentationScaleKey','storedPresentationScale','songPresentationSlides','songPresentationMarkup','normalizeOperatorSongSlides','openPresentation','renderPresentation','movePresentation','animatePresentationTransition','fitPresentationText','layoutPresentationFrame','resizePresentation']){
+for(const name of ['clampPresentationScale','presentationScaleKey','storedPresentationScale','songPresentationSlides','presentationTextMarkup','biblePresentationMarkup','songPresentationMarkup','normalizeOperatorSongSlides','openPresentation','renderPresentation','movePresentation','animatePresentationTransition','fitPresentationText','layoutPresentationFrame','resizePresentation']){
   const start=html.indexOf('      function '+name+'(');
   assert.ok(start>=0,name+' exists');
   const end=html.indexOf('\n      function ',start+1);
@@ -108,6 +108,8 @@ context.openPresentation('bible');context.renderPresentation();context.movePrese
 assert.equal(state.presentation.scale,1.35,'Bible defaults to maximum fit rather than an old small saved font');
 assert.equal($('#presentation-title').textContent,'Yohanes 3:17');
 assert.equal($('#presentation-stage .presentation-copy').textContent,'Ayat berikutnya');
+assert.equal(context.biblePresentationMarkup({number:2,text:'Teks <uji>'}),context.songPresentationMarkup({verseLabel:'AYAT 2',lines:['Teks <uji>']}),'Both readers use the same text layout');
+assert.equal($('#presentation-stage .presentation-text-slide .presentation-verse-label').textContent,'AYAT 17');
 assert.equal(state.bibleReader.index,1);
 assert.equal(timerDelay,400,'Transition cleanup runs after 360ms animation ends');
 assert.ok($('#presentation-shell').classList.contains('presentation-enter-next'));
@@ -179,7 +181,7 @@ for(const kind of ['song','bible']){
 const consistentStage=stage.cloneNode(false);stage.replaceWith(consistentStage);
 shell.dataset.presentationKind='bible';state.presentation={type:'bible',scale:1};
 state.bibleReader={verses:[{number:1,text:'Singkat'},{number:2,text:'Ayat lebih panjang '.repeat(40)}]};
-const slideMarkup=verse=>'<span class="presentation-verse-label">AYAT '+verse.number+'</span><div class="presentation-copy bible">'+verse.text+'</div>';
+const slideMarkup=context.biblePresentationMarkup;
 Object.defineProperties(consistentStage,{
   clientHeight:{get:()=>400},clientWidth:{get:()=>800},
   scrollHeight:{get:()=>Math.max(400,scale()*consistentStage.textContent.length*3)},
@@ -210,7 +212,7 @@ Object.defineProperties(geometryStage,{
 geometryStage.getBoundingClientRect=()=>({left:0,top:0,right:800,bottom:400,width:800,height:400});
 const nativeBox=dom.window.HTMLElement.prototype.getBoundingClientRect;
 dom.window.HTMLElement.prototype.getBoundingClientRect=function(){
-  if(this.parentElement!==geometryStage)return nativeBox.call(this);
+  if(!geometryStage.contains(this))return nativeBox.call(this);
   const height=this.matches('.presentation-copy')?scale()*this.textContent.length*3:40;
   const top=this.matches('.presentation-copy')?40:0;
   return {left:0,top,right:800,bottom:top+height,width:800,height};

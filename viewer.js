@@ -95,7 +95,8 @@
         sabbathQuarter: Math.floor(new Date().getMonth() / 3) + 1,
         bibleBooks: [],
         bibleTestament: '',
-        bibleTargetVerse: null,
+        bibleRequest: 0,
+        bibleBooksReady: null,
         bibleReader: null,
         bibleSearchResults: [],
         bibleSearchToken: 0,
@@ -252,9 +253,17 @@
         if(index>=0){state.favorites.splice(index,1);toast('Dihapus dari tersimpan.');}
         else{state.favorites.unshift({key,type:item.type,id:String(item.id),title:String(item.title||'Bacaan'),subtitle:String(item.subtitle||''),route:String(item.route||'home'),savedAt:Date.now()});toast('Disimpan di perangkat ini.','success');}
         savePersonalLists();
-        $$('[data-favorite-key="'+CSS.escape(key)+'"]').forEach(button=>{button.classList.toggle('active',isFavorite(item.type,item.id));button.innerHTML=icon('star')+(isFavorite(item.type,item.id)?'Tersimpan':'Simpan');});
+        const active = isFavorite(item.type,item.id);
+        $$('[data-favorite-key="'+CSS.escape(key)+'"]').forEach(button=>{
+          button.classList.toggle('active',active);
+          button.setAttribute('aria-pressed',String(active));
+          button.innerHTML=icon('star')+(active?'Tersimpan':'Simpan');
+        });
       }
-      function favoriteButton(item){const key=personalId(item.type,item.id);return '<button class="btn v18-fav-button '+(isFavorite(item.type,item.id)?'active':'')+'" type="button" data-favorite-key="'+attr(key)+'" data-favorite-item="'+attr(JSON.stringify(item))+'">'+icon('star')+(isFavorite(item.type,item.id)?'Tersimpan':'Simpan')+'</button>';}
+      function favoriteButton(item){
+        const key=personalId(item.type,item.id),active=isFavorite(item.type,item.id);
+        return '<button class="btn v18-fav-button '+(active?'active':'')+'" type="button" aria-pressed="'+active+'" data-favorite-key="'+attr(key)+'" data-favorite-item="'+attr(JSON.stringify(item))+'">'+icon('star')+(active?'Tersimpan':'Simpan')+'</button>';
+      }
       function eventStatus(summary) {
         if(!summary||!summary.timestamp)return {label:'Jadwal berikutnya',detail:'Jadwal terbaru tersedia di halaman ibadah'};
         const start=Number(new Date(summary.timestamp)),now=Date.now(),diff=start-now;
@@ -988,7 +997,7 @@
           '.card','.visitor-story','.hero-next','.activity-film','.v18-quick','.v18-today-card',
           '.about-story-card','.announcement-summary','.journal-note','.visitor-arrival','.visitor-help',
           '.theme-song-feature','.v18-favorite','.faq-welcome','.worship-empty','.operator-tools',
-          '.instagram-reel-fallback','.instagram-reel-live','.devotional-cinema','.v18-more','.notice'
+          '.instagram-reel-fallback','.instagram-reel-live','.devotional-cinema','.v18-more','.notice:not([data-hymnal-cache-status])'
         ].join(',');
         // Satu kelompok untuk daftar panjang. Jangan buat animasi per lagu atau per ayat.
         const sections = cards + ',.chapter-heading,.section-head,.word-stage-heading,.instagram-stage-head,' +
@@ -1038,7 +1047,7 @@
         // Satu respons untuk satu aksi. Jangan menggeser bidang yang sedang diisi.
         document.addEventListener('click',event => {
           const source = event.target;
-          if (!source.closest('#app,#footer,#reader-dialog,#settings-dialog,#search-dialog,#book-picker-panel') ||
+          if (!source.closest('#app,#footer,#reader-dialog,#settings-dialog,#search-dialog,#book-picker-panel,#presentation-shell:is([data-presentation-kind="bible"],[data-presentation-kind="song"]) .presentation-controls') ||
               source.closest('input,select,textarea,label,video,audio,.scores-pdf-stage,:disabled,[aria-disabled="true"]') ||
               !visitorMotionEnabled()) return;
           const control = source.closest('button,a[href],summary,[role="button"]');
@@ -1048,8 +1057,9 @@
           target.getAnimations().forEach(animation => {
             if (animation.id === 'dens-press') animation.cancel();
           });
-          target.animate([{scale:target === card ? '.995' : '.975'},{scale:'1'}],
-            {id:'dens-press',duration:220,easing});
+          const reader=control?.closest('#app:is([data-page="bible"],[data-page^="hymnal"]),#book-picker-panel,.song-reader-shell,.presentation-controls');
+          target.animate([{scale:target === card ? '.995' : reader ? '.955' : '.975'},{scale:'1'}],
+            {id:'dens-press',duration:reader ? 290 : 220,easing});
         },{capture:true});
       }
 
@@ -1108,6 +1118,8 @@
         app.classList.toggle('arriving', app.dataset.page !== state.route);
         app.dataset.page = state.route;
         app.innerHTML = (renderers[state.route] || renderHome)();
+        // Saved references can be restored as soon as navigation has painted this page.
+        state.bibleBooksReady = state.route === 'bible' ? loadBibleBooks() : null;
         requestAnimationFrame(() => { bindView(); scheduleTranslation(); });
       }
 
@@ -1676,12 +1688,26 @@
 
       function renderBible() {
         return pageHead('Bacaan', 'Alkitab', 'Pilih kitab dan pasal, atau cari ayat dengan kata kunci.') +
-          '<section class="section" style="padding-top:10px"><div class="shell"><div class="bible-layout"><aside class="card bible-sidebar"><div class="bible-controls"><div><span class="field-label">Kelompok kitab</span><div class="bible-testaments"><button type="button" data-bible-testament="PL">Perjanjian Lama</button><button type="button" data-bible-testament="PB">Perjanjian Baru</button></div></div><div class="field-control"><label for="bible-book-trigger">Kitab</label><button type="button" id="bible-book-trigger" class="book-picker-trigger" aria-haspopup="dialog" aria-label="Pilih kitab"><span class="book-picker-trigger-text placeholder" id="bible-book-label">Pilih kitab\u2026</span><svg class="book-picker-trigger-caret" viewBox="0 0 16 16" aria-hidden="true"><polyline points="4,6 8,10 12,6"></polyline></svg></button><input type="hidden" id="bible-book" value=""></div><div class="grid grid-2"><div class="field-control"><label for="bible-chapter">Pasal</label><select id="bible-chapter"><option value="">Pilih pasal</option></select></div><div class="field-control"><label for="bible-verse">Ayat</label><input id="bible-verse" type="number" min="1" value="" placeholder="Pilih ayat" inputmode="numeric"></div></div><button class="btn primary" id="bible-open" type="button">Buka bacaan' + icon('arrow') + '</button></div><div class="bible-search"><div class="field-control"><label for="bible-search-input">Cari ayat</label><div class="bible-search-box"><input id="bible-search-input" type="search" placeholder="Cari ayat atau kata..." autocomplete="off" enterkeyhint="search"><button class="btn" id="bible-search-submit" type="button" aria-label="Cari ayat">' + icon('search') + '</button></div></div><div class="field-control"><label for="bible-search-scope">Cari di</label><select id="bible-search-scope" class="bible-search-scope"><option value="all">Seluruh Alkitab</option><option value="PL">Perjanjian Lama</option><option value="PB">Perjanjian Baru</option><option value="book">Kitab terpilih</option></select></div><p class="bible-search-status" id="bible-search-status">Tekan Enter untuk mencari. Minimal 2 karakter.</p><div id="bible-search-results"></div></div><div class="archive-panel"><button class="btn" type="button" data-download-bible-book>' + icon('download') + 'Unduh kitab ini</button><button class="btn soft" type="button" data-download-archive="bible">' + icon('download') + 'PDF Alkitab lengkap</button><small class="faint">Sumber ayat ikut tercantum dalam unduhan.</small></div></aside><article class="card"><div class="card-pad" id="bible-heading"><p class="eyebrow">Alkitab Bahasa Indonesia</p><h2>Mau baca ayat apa?</h2></div><div id="bible-content"><div class="v18-empty">Pilih bacaan, lalu tekan “Buka bacaan”.</div></div></article></div></div></section>';
+          '<section class="section" style="padding-top:10px"><div class="shell"><div class="bible-layout"><aside class="card bible-sidebar"><div class="bible-controls">' +
+          '<div class="field-control"><span class="field-label" id="bible-testament-label">Kelompok kitab</span>' +
+          '<div class="bible-testaments" role="group" aria-labelledby="bible-testament-label">' +
+          '<button type="button" data-bible-testament="PL" aria-pressed="false"><span>Perjanjian </span>Lama</button>' +
+          '<button type="button" data-bible-testament="PB" aria-pressed="false"><span>Perjanjian </span>Baru</button>' +
+          '</div></div>' +
+          '<div class="field-control"><label for="bible-book-trigger">Kitab</label><button type="button" id="bible-book-trigger" class="book-picker-trigger" aria-haspopup="dialog" aria-label="Pilih kitab"><span class="book-picker-trigger-text placeholder" id="bible-book-label">Pilih kitab</span><svg class="book-picker-trigger-caret" viewBox="0 0 16 16" aria-hidden="true"><polyline points="4,6 8,10 12,6"></polyline></svg></button><input type="hidden" id="bible-book" value=""></div>' +
+          '<div class="grid grid-2"><div class="field-control"><label for="bible-chapter">Pasal</label><select id="bible-chapter"><option value="">Pilih pasal</option></select></div><div class="field-control"><label for="bible-verse">Ayat</label><input id="bible-verse" type="number" min="1" value="" placeholder="Pilih ayat" inputmode="numeric"></div></div>' +
+          '<button class="btn primary" id="bible-open" type="button">Buka bacaan' + icon('arrow') + '</button></div>' +
+          '<div class="bible-search"><div class="field-control"><label for="bible-search-input">Cari ayat</label><div class="bible-search-box"><input id="bible-search-input" type="search" placeholder="Kata kunci" autocomplete="off" enterkeyhint="search"><button class="btn" id="bible-search-submit" type="button" aria-label="Cari ayat">' + icon('search') + '</button></div></div>' +
+          '<div class="field-control"><label for="bible-search-scope">Cari di</label><select id="bible-search-scope" class="bible-search-scope"><option value="all">Seluruh Alkitab</option><option value="PL">Perjanjian Lama</option><option value="PB">Perjanjian Baru</option><option value="book">Kitab terpilih</option></select></div><p class="bible-search-status" id="bible-search-status">Masukkan minimal 2 karakter.</p><div id="bible-search-results"></div></div>' +
+          '<div class="archive-panel"><button class="btn" type="button" data-download-bible-book>' + icon('download') + 'Unduh kitab ini</button><button class="btn soft" type="button" data-download-archive="bible">' + icon('download') + 'PDF Alkitab lengkap</button><small class="faint">Sumber ayat ikut tercantum dalam unduhan.</small></div></aside>' +
+          '<article class="card"><div class="card-pad" id="bible-heading"><p class="eyebrow">Alkitab Bahasa Indonesia</p><h2>Mau baca ayat apa?</h2></div><div id="bible-content"><div class="v18-empty">Pilih bacaan, lalu tekan “Buka bacaan”.</div></div></article></div></div></section>';
       }
 
       async function loadBibleBooks() {
+        const content = $('#bible-content');
         try {
           const rawBooks = await cachedResource('v1710-bible-books',()=>server('getBibleBooks',[]),86400000);
+          if (!content?.isConnected) return;
           state.bibleBooks = (Array.isArray(rawBooks) ? rawBooks : []).map((book,index) => ({
             id: String(book && book.id || '').toUpperCase(),
             name: String(book && book.name || 'Kitab ' + (index + 1)),
@@ -1691,34 +1717,35 @@
           })).filter(book => book.id);
           if (!state.bibleBooks.length) throw new Error('Daftar kitab belum tersedia. Silakan muat ulang.');
           cacheSet('v1710-bible-books',state.bibleBooks,86400000);
-          state.bibleTestament='';state.bibleTargetVerse=null;state.bibleReader=null;syncBibleTestament();
+          state.bibleTestament=state.bibleBooks[0].testament;
+          state.bibleReader=null;
+          syncBibleTestament();
           if ($('#bible-book')) $('#bible-book').value='';
           const labelEl = $('#bible-book-label');
-          if (labelEl) { labelEl.textContent = 'Pilih kitab\u2026'; labelEl.classList.add('placeholder'); }
+          if (labelEl) { labelEl.textContent = 'Pilih kitab'; labelEl.classList.add('placeholder'); }
           if ($('#bible-chapter')) $('#bible-chapter').innerHTML='<option value="">Pilih pasal</option>';
           if ($('#bible-verse')) $('#bible-verse').value='';
           loadDownloadArchives();
-        } catch (error) { if ($('#bible-content')) $('#bible-content').innerHTML = errorBox(error.message); }
+          return true;
+        } catch (error) { if (content?.isConnected) content.innerHTML = errorBox(error.message); }
       }
       function syncBibleTestament() {
         $$('[data-bible-testament]').forEach(button => {
           const active = button.dataset.bibleTestament === state.bibleTestament;
-          button.classList.toggle('active',active);
           button.setAttribute('aria-pressed',String(active));
         });
       }
       async function selectBibleTestament(testament) {
         const next = testament === 'PB' ? 'PB' : 'PL';
-        state.bibleTestament = next;
-        syncBibleTestament();
+        if (next === state.bibleTestament && $('#bible-book')?.value) return;
         const firstBook = state.bibleBooks.filter(book=>book.testament===next).sort((a,b)=>a.order-b.order)[0];
         if (!firstBook) return toast('Daftar kitab belum tersedia.');
-        selectBookFromPicker(firstBook.id);
+        selectBibleBook(firstBook.id);
         const chapterSelect = $('#bible-chapter');
         const verseInput = $('#bible-verse');
         if (chapterSelect) chapterSelect.value = '1';
         if (verseInput) verseInput.value = '1';
-        return openBibleChapter();
+        return openBibleChapter({scrollToVerse:false});
       }
       function fillBibleChapters() {
         const bookSelect = $('#bible-book'), chapterSelect = $('#bible-chapter');
@@ -1729,7 +1756,7 @@
         chapterSelect.innerHTML = '<option value="">Pilih pasal</option>' + Array.from({length:chapterCount},(_,i) => '<option value="' + (i+1) + '">' + (i+1) + '</option>').join('');
         chapterSelect.value='';if($('#bible-verse'))$('#bible-verse').value='';
       }
-      async function openBibleChapter() {
+      async function openBibleChapter({scrollToVerse=true}={}) {
         const bookSelect = $('#bible-book'), chapterSelect = $('#bible-chapter'), verseInput = $('#bible-verse');
         const content = $('#bible-content'), heading = $('#bible-heading');
         if (!bookSelect || !chapterSelect || !verseInput || !content || !heading) return;
@@ -1737,12 +1764,12 @@
         const chapter = Number(chapterSelect.value);
         const verse = Number(verseInput.value);
         if (!book || !Number.isInteger(chapter) || chapter < 1 || !Number.isInteger(verse) || verse < 1) { content.innerHTML = errorBox('Pilih kitab, pasal, dan ayat terlebih dahulu.'); return; }
-        state.bibleTargetVerse = verse;
+        const request = ++state.bibleRequest;
         content.innerHTML = loadingBox('Membuka firman…','Menyiapkan pasal yang dipilih.');
         try {
           const key = 'v1710-bible-' + book + '-' + chapter;
           const data = await cachedResource(key,()=>server('getBibleChapter',[book,chapter]),21600000);
-          if (!$('#bible-content')) return;
+          if (!content.isConnected || request !== state.bibleRequest) return;
           const safeChapter = Math.max(1, Number(data && data.chapter) || chapter);
           const selected = state.bibleBooks.find(item=>item.id===book);
           const safeBook = String(data && data.book || selected && selected.name || 'Kitab');
@@ -1758,8 +1785,10 @@
           const savedItem={type:'bible',id:book+'-'+safeChapter,title:safeBook+' '+safeChapter,subtitle:safeSource,route:'bible'};
           rememberItem(savedItem);
           content.innerHTML = '<div class="v18-reader-tools">'+favoriteButton(savedItem)+'<button class="btn primary present-button" type="button" data-present-bible>'+icon('external')+'Mode layar</button></div><div class="verse-list">' + verses.map(item => '<div class="verse ' + (Number(item.number)===verse?'is-target':'') + '" id="verse-' + attr(item.number) + '"><span class="verse-number">' + esc(item.number) + '</span><span class="verse-text">' + esc(item.text) + '</span></div>').join('') + '</div><footer class="card-pad small faint">' + esc(safeSource) + ' · Mode layar menampilkan satu ayat besar dan jelas.</footer>';
-          requestAnimationFrame(()=>document.getElementById('verse-' + String(verse))?.scrollIntoView({behavior:document.documentElement.dataset.motion==='reduced'?'auto':'smooth',block:'center'}));
-        } catch (error) { if ($('#bible-content')) $('#bible-content').innerHTML = errorBox(error.message); }
+          if (scrollToVerse) requestAnimationFrame(()=>document.getElementById('verse-' + String(verse))?.scrollIntoView({behavior:document.documentElement.dataset.motion==='reduced'?'auto':'smooth',block:'center'}));
+        } catch (error) {
+          if (content.isConnected && request === state.bibleRequest) content.innerHTML=errorBox(error.message);
+        }
       }
 
       // GALILEA-BIBLE-SEARCH · memakai sumber tunggal yang sama dengan pembaca ayat.
@@ -1790,8 +1819,8 @@
           scope = selected;
         }
 
-        const token = (state.bibleSearchToken = (state.bibleSearchToken || 0) + 1);
         if (state.bibleSearchBusy) return;
+        const token = (state.bibleSearchToken = (state.bibleSearchToken || 0) + 1);
         state.bibleSearchBusy = true;
         const button = $('#bible-search-submit');
         if (button) button.disabled = true;
@@ -1825,26 +1854,13 @@
           if (submit) submit.disabled = false;
         }
       }
-      async function openBibleSearchHit(index) {
-        const hit = (state.bibleSearchResults || [])[Number(index)];
-        if (!hit) return;
-        const bookSelect = $('#bible-book'), chapterSelect = $('#bible-chapter'), verseInput = $('#bible-verse');
-        if (!bookSelect || !chapterSelect || !verseInput) return;
-        const book = state.bibleBooks.find(item => item.id === hit.bookId);
-        if (book) {
-          state.bibleTestament = book.testament;
-          syncBibleTestament();
-          bookSelect.value = hit.bookId;
-          const labelEl = $('#bible-book-label');
-          if (labelEl) { labelEl.textContent = book.name; labelEl.classList.remove('placeholder'); }
-          saveBookRecent(hit.bookId, book.name);
-        } else {
-          bookSelect.value = hit.bookId;
-        }
-        fillBibleChapters();
-        chapterSelect.value = String(hit.chapter);
-        verseInput.value = String(hit.verse);
-        await openBibleChapter();
+      async function openBibleReference(reference) {
+        const content = $('#bible-content');
+        if (!reference || !await state.bibleBooksReady || !content?.isConnected) return;
+        if (!selectBibleBook(String(reference.bookId).toUpperCase())) return toast('Kitab tidak ditemukan.');
+        $('#bible-chapter').value = String(reference.chapter || 1);
+        $('#bible-verse').value = String(reference.verse || 1);
+        return openBibleChapter();
       }
 
       // =====================================================================
@@ -1928,6 +1944,7 @@
             </div>
           </div>` : '';
         const groups = [['PL','Perjanjian Lama'],['PB','Perjanjian Baru']];
+        if (state.bibleTestament === 'PB') groups.reverse();
         const groupsHtml = groups.map(([code, label]) => {
           const books = filtered.filter(b => b.testament === code);
           if (!books.length) return '';
@@ -1959,7 +1976,7 @@
           panel.innerHTML = `
             <div class="book-picker-handle" aria-hidden="true"></div>
             <div class="book-picker-header">
-              <strong>Pilih Kitab</strong>
+              <strong>Pilih kitab</strong>
               <button type="button" class="book-picker-close" id="book-picker-close" aria-label="Tutup">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="1" y1="1" x2="13" y2="13"/><line x1="13" y1="1" x2="1" y2="13"/></svg>
               </button>
@@ -1980,35 +1997,44 @@
             $('#book-picker-body').innerHTML = renderBookPickerBody(q);
           });
           panel.addEventListener('keydown', e => {
-            if (e.key === 'Escape') closeBookPicker();
+            if (e.key === 'Escape') { e.preventDefault(); closeBookPicker(); }
+            if (e.key !== 'Tab') return;
+            const items = panel.querySelectorAll('button:enabled,input:enabled');
+            const first = items[0], last = items[items.length-1];
+            if (e.shiftKey && e.target===first) { e.preventDefault(); last.focus(); }
+            if (!e.shiftKey && e.target===last) { e.preventDefault(); first.focus(); }
           });
           panel.addEventListener('click', e => {
             const btn = e.target.closest('[data-pick-book]');
-            if (btn) selectBookFromPicker(btn.dataset.pickBook);
+            if (btn && selectBibleBook(btn.dataset.pickBook)) closeBookPicker();
           });
         }
         // Render body
         $('#book-picker-body').innerHTML = renderBookPickerBody('');
+        $('#book-picker-body').scrollTop = 0;
+        $('#book-picker-input').value = '';
+        $('#book-picker-panel').inert = false;
+        $('#bible-book-trigger').setAttribute('aria-expanded','true');
         // Open
         requestAnimationFrame(() => {
           $('#book-picker-backdrop').classList.add('open');
           $('#book-picker-panel').classList.add('open');
-          setTimeout(() => { const inp = $('#book-picker-input'); if(inp){inp.value='';inp.focus();} }, 80);
+          $('#book-picker-input').focus({preventScroll:true});
         });
         document.body.style.overflow = 'hidden';
       }
 
       function closeBookPicker() {
         const panel = $('#book-picker-panel'), backdrop = $('#book-picker-backdrop');
-        if (panel) panel.classList.remove('open');
+        if (panel) { panel.inert = true; panel.classList.remove('open'); }
         if (backdrop) backdrop.classList.remove('open');
         document.body.style.overflow = '';
         // Return focus to trigger
         const trigger = $('#bible-book-trigger');
-        if (trigger) trigger.focus();
+        if (trigger) { trigger.setAttribute('aria-expanded','false'); trigger.focus({preventScroll:true}); }
       }
 
-      function selectBookFromPicker(bookId) {
+      function selectBibleBook(bookId) {
         const book = (state.bibleBooks || []).find(b => b.id === bookId);
         if (!book) return;
         // Update hidden input
@@ -2027,7 +2053,7 @@
         fillBibleChapters();
         // Save to recents
         saveBookRecent(bookId, book.name);
-        closeBookPicker();
+        return true;
       }
 
       async function downloadBibleBook() {
@@ -2069,7 +2095,7 @@
         return pageHead('Pujian jemaat', 'Lagu Sion', 'Cari lagu lewat nomor atau judul. Untuk bernyanyi bersama, buka lirik di Mode Layar.') +
           '<section class="section" style="padding-top:10px"><div class="shell">'+featured+
           '<div class="toolbar hymnal-toolbar">'+
-            '<div class="field-control"><label for="hymnal-select">Pilih lagu</label><select id="hymnal-select"><option value="">Memuat daftar lagu…</option></select></div>'+
+            '<div class="field-control"><label for="hymnal-select">Pilih lagu</label><select id="hymnal-select" aria-label="Pilih Lagu Tema atau Lagu Sion"><option value="">Memuat daftar lagu…</option></select></div>'+
             '<div class="field-control"><label for="hymnal-search">Cari Lagu Sion</label><div class="hymnal-search-box"><input id="hymnal-search" type="search" placeholder="Nomor atau judul lagu…"><button class="btn" type="button" id="random-song">Lagu acak' + icon('music') + '</button></div></div>'+
             '<div class="hymnal-actions"><span class="chip hymnal-count" id="song-count">Memuat…</span><button class="btn soft" type="button" data-download-archive="hymnal">' + icon('download') + 'Unduh PDF lengkap</button></div>'+
           '</div>'+hymnCacheStatusHtml()+'<div id="hymnal-content">' + loadingBox() + '</div></div></section>';
@@ -2086,7 +2112,7 @@
           }
           $('#song-count').textContent = (state.hymnal.count ?? state.hymnal.songs.length) + ' lagu';
           const selector=$('#hymnal-select');
-          if(selector){selector.innerHTML='<option value="">Pilih Lagu Tema atau Lagu Sion</option>'+(state.data.themeSong?'<option value="theme">Lagu Tema — '+esc(state.data.themeSong.title)+'</option>':'')+(state.hymnal.songs||[]).map(song=>'<option value="'+attr(song.number)+'">'+esc(song.number+' · '+song.title)+'</option>').join('');selector.value='';}
+          if(selector){selector.innerHTML='<option value="">Pilih lagu</option>'+(state.data.themeSong?'<option value="theme">Lagu Tema — '+esc(state.data.themeSong.title)+'</option>':'')+(state.hymnal.songs||[]).map(song=>'<option value="'+attr(song.number)+'">'+esc(song.number+' · '+song.title)+'</option>').join('');selector.value='';}
           loadDownloadArchives();
           renderSongList('');
         } catch (error) { if ($('#hymnal-content')) $('#hymnal-content').innerHTML = errorBox(error.message); }
@@ -2128,7 +2154,55 @@
         rememberItem(savedItem);
         const fontSize=safeStorage.get('galilea:song-font-size','normal');
         const chorusCard=chorus?'<div class="song-chorus-col"><div class="song-chorus-card"><span class="chip gold">REFF / KOOR</span><div class="song-chorus">' + chorus.lines.map(esc).join('<br>') + '</div></div></div>':'';
-        $('#reader-body').innerHTML='<div class="song-reader-shell font-' + esc(fontSize) + '"><div class="v18-reader-tools"><div class="v18-reader-tools-main">'+favoriteButton(savedItem)+'<button class="btn primary present-button" type="button" data-present-song>'+icon('external')+'Mode layar</button></div><div class="song-size-group" role="group" aria-label="Ukuran font lagu"><button class="btn soft font-size-btn '+(fontSize==='small'?'active':'')+'" type="button" data-song-size="small" title="Ukuran teks kecil" aria-label="Ukuran teks kecil">A−</button><button class="btn soft font-size-btn '+(fontSize==='normal'?'active':'')+'" type="button" data-song-size="normal" title="Ukuran teks sedang" aria-label="Ukuran teks sedang">A</button><button class="btn soft font-size-btn '+(fontSize==='large'?'active':'')+'" type="button" data-song-size="large" title="Ukuran teks besar" aria-label="Ukuran teks besar">A+</button></div></div><header class="song-reader-hero"><span class="song-reader-number">' + (isTheme?'Lagu Tema Jemaat':'Lagu Sion · Nomor '+esc(song.number)) + '</span><h2>' + esc(song.title) + '</h2></header><section class="song-stage"><div class="song-stage-grid ' + (chorus?'has-chorus':'single-col') + '"><div class="song-verse-col"><div class="song-verse-card"><span class="chip brand">AYAT ' + esc(verse.index || index+1) + '</span><div class="song-verse">' + verse.lines.map(esc).join('<br>') + '</div></div></div>' + chorusCard + '</div></section><nav class="song-reader-nav" aria-label="Pilih ayat"><button class="icon-button" type="button" data-song-prev aria-label="Ayat sebelumnya" ' + (index===0?'disabled':'') + '>' + icon('arrow-left') + '</button><strong>Ayat ' + (index+1) + ' dari ' + Math.max(1,verses.length) + '</strong><button class="icon-button" type="button" data-song-next aria-label="Ayat berikutnya" ' + (index>=verses.length-1?'disabled':'') + '>' + icon('arrow') + '</button></nav><p class="small faint">Gunakan Mode Layar agar teks terlihat jelas dari jarak jauh.</p></div>';
+        const sizes=[['small','kecil','A−'],['normal','sedang','A'],['large','besar','A+']];
+        const sizeButtons=sizes.map(([size,label,text])=>
+          '<button class="font-size-btn" type="button" data-song-size="'+size+'" aria-pressed="'+(size===fontSize)+'" aria-label="Ukuran teks '+label+'">'+text+'</button>'
+        ).join('');
+        $('#reader-body').innerHTML='<div class="song-reader-shell font-'+esc(fontSize)+'">'+
+          '<div class="v18-reader-tools"><div class="v18-reader-tools-main">'+favoriteButton(savedItem)+
+          '<button class="btn primary present-button" type="button" data-present-song>'+icon('external')+'Mode layar</button></div>'+
+          '<div class="song-size-group" data-slot="toggle-group" role="group" aria-label="Ukuran teks lagu">'+sizeButtons+'</div></div>'+
+          '<header class="song-reader-hero"><span class="song-reader-number">'+(isTheme?'Lagu Tema Jemaat':'Lagu Sion · Nomor '+esc(song.number))+'</span><h2>'+esc(song.title)+'</h2></header>'+
+          '<section class="song-stage"><div class="song-stage-grid '+(chorus?'has-chorus':'single-col')+'">'+
+          '<div class="song-verse-col" aria-live="polite"><div class="song-verse-card"><span class="chip brand">AYAT '+esc(verse.index||index+1)+'</span>'+
+          '<div class="song-verse">'+verse.lines.map(esc).join('<br>')+'</div></div></div>'+chorusCard+'</div></section>'+
+          '<nav class="song-reader-nav" aria-label="Pilih ayat">'+
+          '<button class="icon-button" type="button" data-song-prev aria-label="Ayat sebelumnya" '+(index===0?'disabled':'')+'>'+icon('arrow-left')+'</button>'+
+          '<strong>Ayat '+(index+1)+' dari '+Math.max(1,verses.length)+'</strong>'+
+          '<button class="icon-button" type="button" data-song-next aria-label="Ayat berikutnya" '+(index>=verses.length-1?'disabled':'')+'>'+icon('arrow')+'</button></nav>'+
+          '<p class="small faint">Mode layar menampilkan satu ayat atau refrein setiap kali.</p></div>';
+      }
+      function applySongSize(size) {
+        const shell=$('#reader-body .song-reader-shell');
+        if (!shell) return;
+        shell.classList.remove('font-small','font-normal','font-large');
+        shell.classList.add('font-'+size);
+        $$('[data-song-size]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.songSize===size)));
+      }
+      function moveSongVerse(direction) {
+        const reader=state.hymnalReader;
+        const verses=reader.song.lyrics.filter(part=>!/(chorus|refrain)/i.test(part.type));
+        const index=reader.verseIndex+direction;
+        if (!verses[index]) return;
+        reader.verseIndex=index;
+        const card=$('#reader-body .song-verse-card');
+        $('.song-verse-card .chip').textContent='AYAT '+(verses[index].index||index+1);
+        $('.song-verse-card .song-verse').innerHTML=verses[index].lines.map(esc).join('<br>');
+        $('.song-reader-nav strong').textContent='Ayat '+(index+1)+' dari '+verses.length;
+        const prev=$('[data-song-prev]'),next=$('[data-song-next]'),focused=document.activeElement;
+        prev.disabled=index===0;
+        next.disabled=index===verses.length-1;
+        if (focused===prev && prev.disabled) next.focus({preventScroll:true});
+        if (focused===next && next.disabled) prev.focus({preventScroll:true});
+        if (visitorMotionEnabled()) {
+          card.getAnimations().filter(a=>a.id==='dens-verse').forEach(a=>a.cancel());
+          card.animate([{opacity:.35,translate:(14*direction)+'px 0'},{opacity:1,translate:'0 0'}],
+            {id:'dens-verse',duration:330,easing:'cubic-bezier(.19,1,.3,1)'});
+        }
+        const body=$('#reader-body');
+        if (card.getBoundingClientRect().top<body.getBoundingClientRect().top) {
+          card.scrollIntoView({block:'nearest',behavior:visitorMotionEnabled()?'smooth':'instant'});
+        }
       }
 
       function clampPresentationScale(value,type=state.presentation&&state.presentation.type){return Math.max(/^(song|bible)$/.test(type||'')?.35:.7,Math.min(1.35,Number(value)||1));}
@@ -2224,13 +2298,14 @@
         if(textSlide){
           const baseFont=64;
           // Keep one pixel ceiling for every page; measuring must not rescale the live page.
-          const samples=view.type==='song'?songPresentationSlides(state.hymnalReader?.song).map(songPresentationMarkup):view.type==='bible'?(state.bibleReader?.verses||[]).map(verse=>'<span class="presentation-verse-label">AYAT '+esc(verse.number)+'</span><div class="presentation-copy bible">'+esc(verse.text)+'</div>'):[];
+          const samples=view.type==='song'?songPresentationSlides(state.hymnalReader?.song).map(songPresentationMarkup):view.type==='bible'?(state.bibleReader?.verses||[]).map(biblePresentationMarkup):[];
           const profileKey=JSON.stringify([stage.clientWidth,stage.clientHeight,document.documentElement.clientWidth,shell.classList.contains('is-projector'),document.fonts?.status,samples]);
           let ceiling=view.textFitProfile?.key===profileKey?view.textFitProfile.fontCeiling:null;
           if(ceiling==null){
             const originalNodes=[...stage.childNodes],stageStyle=window.getComputedStyle?.(stage)||{};
-            const contentWidth=stage.clientWidth-(parseFloat(stageStyle.paddingLeft)||0)-(parseFloat(stageStyle.paddingRight)||0);
-            const contentHeight=stage.clientHeight-(parseFloat(stageStyle.paddingTop)||0)-(parseFloat(stageStyle.paddingBottom)||0);
+            // clientWidth rounds fractional pixels. A slightly wider probe can miss a final line.
+            const contentWidth=Math.max(1,stage.clientWidth-(parseFloat(stageStyle.paddingLeft)||0)-(parseFloat(stageStyle.paddingRight)||0)-2);
+            const contentHeight=Math.max(1,stage.clientHeight-(parseFloat(stageStyle.paddingTop)||0)-(parseFloat(stageStyle.paddingBottom)||0)-2);
             const measure=document.createElement('div');measure.className='presentation-stage presentation-fit-measure';measure.setAttribute('aria-hidden','true');measure.inert=true;
             measure.style.cssText='position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;display:block;width:'+contentWidth+'px;height:auto;min-height:0;max-height:none;margin:0;padding:0;overflow:visible;';
             ($('#presentation-frame')||shell).append(measure);const isolated=measure.getBoundingClientRect().width>0;ceiling=Infinity;
@@ -2238,7 +2313,7 @@
               for(const markup of samples.length?samples:[null]){
                 if(isolated)measure.innerHTML=markup??stage.innerHTML;
                 else if(markup!==null)stage.innerHTML=markup;
-                let sampleLow=isolated?18:.001,high=isolated?512:2.7;
+                let sampleLow=isolated?10:.001,high=isolated?512:2.7;
                 for(let attempt=0;attempt<14;attempt++){
                   const candidate=(sampleLow+high)/2;
                   let fits;
@@ -2260,11 +2335,12 @@
                 ceiling=Math.min(ceiling,isolated?sampleLow:baseFont*sampleLow);
               }
             }finally{measure.remove();if(!isolated)stage.replaceChildren(...originalNodes);}
-            view.textFitProfile={key:profileKey,fontCeiling:ceiling};
+            // Only use smaller type when an isolated pixel measurement confirms it is needed.
+            view.textFitProfile={key:profileKey,fontCeiling:ceiling,minFont:isolated?Math.min(18,ceiling):18};
           }
           view.maxFittedScale=ceiling/baseFont;
           fitted=view.maxFittedScale*clampPresentationScale(view.scale)/1.35;shell.style.setProperty('--present-scale',String(fitted));
-          textFont=Math.max(18,ceiling*clampPresentationScale(view.scale)/1.35);
+          textFont=Math.max(view.textFitProfile.minFont,ceiling*clampPresentationScale(view.scale)/1.35);
           stage.querySelectorAll('.presentation-copy').forEach(copy=>copy.style.setProperty('font-size',textFont+'px','important'));
           view.textFontSize=textFont;
         }else for(let attempt=0;attempt<8;attempt++){
@@ -2427,8 +2503,14 @@
         if(!slides.length)choruses.forEach(chorus=>slides.push({kind:'song',verseLabel:'REFF / KOOR',lines:chorus.lines,verseIndex:0,isChorus:true}));
         return slides;
       }
+      function presentationTextMarkup(label,text){
+        return '<div class="presentation-text-slide"><span class="presentation-verse-label">'+esc(label)+'</span><div class="presentation-copy">'+esc(text)+'</div></div>';
+      }
+      function biblePresentationMarkup(verse){
+        return presentationTextMarkup('AYAT '+verse.number,verse.text);
+      }
       function songPresentationMarkup(slide){
-        return '<div class="presentation-song-layout lyrics-slide"><div class="presentation-song-verse"><span class="presentation-verse-label">'+esc(slide.verseLabel)+'</span><div class="presentation-copy">'+esc(slide.lines.join(' ').replace(/\s+/g,' ').trim())+'</div></div></div>';
+        return presentationTextMarkup(slide.verseLabel,slide.lines.join(' ').replace(/\s+/g,' ').trim());
       }
       function normalizeOperatorSongSlides(slides){
         // Older offline playlists stored the chorus alongside each verse.
@@ -2479,7 +2561,7 @@
           kicker.textContent='MODE OPERATOR · GMAHK GALILEA';title.textContent=slide.title||'Ibadah';setPresentationNavigationLabels('Bagian');
           if(slide.kind==='overview')stage.innerHTML='<article class="presentation-operator-hero"><section class="presentation-operator-copy"><span class="presentation-verse-label">'+esc(slide.serviceType||'IBADAH')+'</span><h2>'+esc(slide.title)+'</h2><p>'+esc(slide.dateLabel)+' · '+esc(slide.time)+'</p></section><aside class="presentation-operator-aside"><span>KESIAPAN MATERI</span><strong>'+esc(slide.readiness||'SIAP')+'</strong><small>Urutan otomatis tanpa playlist</small></aside></article>';
           else if(slide.kind==='agenda')stage.innerHTML='<article class="presentation-operator-panel"><span class="presentation-verse-label">URUTAN IBADAH'+(slide.part>1?' · BAGIAN '+esc(slide.part):'')+'</span><h2>'+esc(slide.title)+'</h2><ol class="presentation-operator-agenda">'+(slide.items||[]).map(item=>'<li>'+esc(item)+'</li>').join('')+'</ol></article>';
-          else if(slide.kind==='bible')stage.innerHTML='<span class="presentation-verse-label">'+esc(slide.label)+'</span><div class="presentation-copy bible">'+esc(slide.text)+'</div>';
+          else if(slide.kind==='bible')stage.innerHTML=presentationTextMarkup(slide.label,slide.text);
           else if(slide.kind==='scripture')stage.innerHTML='<article class="presentation-operator-panel"><span class="presentation-verse-label">AYAT UTAMA</span><h2>'+esc(slide.reference)+'</h2><p class="presentation-announcement-copy">Buka teks Alkitab melalui menu Alkitab apabila ayat lengkap belum tersimpan.</p></article>';
           else if(slide.kind==='song')stage.innerHTML=songPresentationMarkup(slide);
           else if(slide.kind==='song-reference')stage.innerHTML='<article class="presentation-operator-panel"><span class="presentation-verse-label">LAGU PUJIAN</span><h2>'+esc(slide.title)+'</h2></article>';
@@ -2535,7 +2617,7 @@
           view.index=Math.max(0,Math.min(verses.length-1,Number(view.index)||0));const verse=verses[view.index];
           setPresentationOrnament('bible',verse,view.index);
           kicker.textContent=item.source||'Alkitab Bahasa Indonesia';title.textContent=item.book+' '+item.chapter+':'+verse.number;setPresentationNavigationLabels('Ayat');
-          stage.innerHTML='<span class="presentation-verse-label">AYAT '+esc(verse.number)+'</span><div class="presentation-copy bible">'+esc(verse.text)+'</div>';
+          stage.innerHTML=biblePresentationMarkup(verse);
           counter.textContent=(view.index+1)+' / '+verses.length;counter.setAttribute('aria-label','Ayat '+(view.index+1)+' dari '+verses.length);
           $('[data-presentation-prev]').disabled=view.index===0;$('[data-presentation-next]').disabled=view.index>=verses.length-1;
           finishPresentationRender();return;
@@ -3054,12 +3136,26 @@
         const mapEmbed = safeUrl(site.maps_embed_url) || ('https://www.google.com/maps?q=' + encodeURIComponent((site.church_name || 'GMAHK Galilea Balikpapan') + ' ' + (site.address || 'Balikpapan')) + '&output=embed');
         const instagramName=instagramHandle(site), instagramLink=instagramProfileUrl(site);
         const rows = [
-          ['map','Alamat',site.address],['phone','Telepon / WhatsApp',site.phone],
-          ['mail','Email',site.email],['calendar','Ibadah Sabat',site.sabbath_service],
-          ['clock','Ibadah Rabu Malam',site.wednesday_service]
-        ].filter(row => row[2]).map(row => '<div class="contact-row"><span class="contact-icon">'+icon(row[0])+'</span><div><small>'+esc(row[1])+'</small><strong>'+esc(row[2])+'</strong></div></div>').join('');
+          ['map','Alamat',site.address,mapsUrl(site)],
+          ['phone','Telepon / WhatsApp',site.phone,whatsappUrl(site)],
+          ['mail','Email',site.email,'mailto:'+String(site.email||'').trim()],
+          ['calendar','Ibadah Sabat',site.sabbath_service,'#schedule'],
+          ['clock','Ibadah Rabu Malam',site.wednesday_service,'#schedule'],
+          ['instagram','Instagram',instagramName,instagramLink]
+        ].filter(row => row[2]).map(([symbol,label,value,href]) => {
+          const external = /^https?:/.test(href);
+          const itemIcon = symbol==='instagram' ? brandIcon(symbol) : icon(symbol);
+          const display = symbol==='mail' ? esc(value).replace('@','<wbr>@') : esc(value);
+          return '<a class="contact-row" data-slot="item" href="'+attr(href)+'"'+(external?' target="_blank" rel="noopener"':'')+'>'+
+            '<span class="contact-icon" data-slot="item-media">'+itemIcon+'</span>'+
+            '<div><small>'+esc(label)+'</small><strong>'+display+'</strong></div>'+icon(external?'external':'chevron')+'</a>';
+        }).join('');
         return pageHead('Kunjungi kami','Kontak Gereja','Ada pertanyaan sebelum datang? Hubungi pengurus lewat WhatsApp atau email.')+
-          '<section class="section"><div class="shell contact-layout"><article class="card card-pad"><h2>Alamat dan kontak</h2><div class="contact-list">'+rows+'<div class="contact-row"><span class="contact-icon">'+brandIcon('instagram')+'</span><div><small>Instagram</small><strong><a href="'+attr(instagramLink)+'" target="_blank" rel="noopener">'+esc(instagramName)+'</a></strong></div></div></div><div class="button-row"><a class="btn primary" href="'+attr(whatsappUrl(site))+'" target="_blank" rel="noopener">'+brandIcon('whatsapp')+'WhatsApp</a><button class="btn" type="button" data-route="visitor">Panduan berkunjung</button></div></article><article class="card map-embed contact-map"><iframe src="'+attr(mapEmbed)+'" title="Peta lokasi GMAHK Galilea Balikpapan" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="map-overlay"><div><strong>GMAHK Galilea Balikpapan</strong><br><span class="small muted">'+esc(site.address)+'</span></div><a class="btn primary" href="'+attr(mapsUrl(site))+'" target="_blank" rel="noopener">'+brandIcon('maps')+'Petunjuk arah</a></div></article></div></section>';
+          '<section class="section"><div class="shell contact-layout"><article class="card card-pad"><h2>Alamat dan kontak</h2>'+
+          '<div class="contact-list" data-slot="item-group">'+rows+'</div>'+
+          '<div class="button-row"><a class="btn primary" href="'+attr(whatsappUrl(site))+'" target="_blank" rel="noopener">'+brandIcon('whatsapp')+'WhatsApp</a>'+
+          '<button class="btn" type="button" data-route="visitor">Panduan berkunjung</button></div></article>'+
+          '<article class="card map-embed contact-map"><iframe src="'+attr(mapEmbed)+'" title="Peta lokasi GMAHK Galilea Balikpapan" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><div class="map-overlay"><div><strong>GMAHK Galilea Balikpapan</strong><br><span class="small muted">'+esc(site.address)+'</span></div><a class="btn primary" href="'+attr(mapsUrl(site))+'" target="_blank" rel="noopener">'+brandIcon('maps')+'Petunjuk arah</a></div></article></div></section>';
       }
 
       function bindView() {
@@ -3075,7 +3171,6 @@
           Promise.allSettled(jobs).finally(() => { delete details.dataset.loading; });
         }));
         if (state.route === 'sabbath') loadSabbath();
-        if (state.route === 'bible') loadBibleBooks();
         if (state.route === 'hymnal') loadHymnal();
         if (state.route === 'hymnal-scores') loadHymnalScores();
 
@@ -3089,11 +3184,21 @@
         $('#sabbath-year')?.addEventListener('change', event => { state.sabbathYear = Number(event.target.value); loadSabbath(); });
         $('#sabbath-quarter')?.addEventListener('change', event => { state.sabbathQuarter = Number(event.target.value); loadSabbath(); });
         $('#bible-book-trigger')?.addEventListener('click', openBookPicker);
+        $('.bible-testaments')?.addEventListener('keydown', event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          const option = event.currentTarget.querySelector(event.key === 'ArrowLeft' ? 'button:first-child' : 'button:last-child');
+          option.focus();
+          option.click();
+        });
         $('#bible-open')?.addEventListener('click', openBibleChapter);
         $('#bible-verse')?.addEventListener('keydown', event => { if(event.key==='Enter') openBibleChapter(); });
         $('#bible-search-submit')?.addEventListener('click', runBibleSearch);
         $('#bible-search-input')?.addEventListener('keydown', event => { if(event.key==='Enter'){ event.preventDefault(); runBibleSearch(); } });
-        $('#bible-search-results')?.addEventListener('click', event => { const hit=event.target.closest('[data-bible-hit]'); if(hit) openBibleSearchHit(hit.dataset.bibleHit); });
+        $('#bible-search-results')?.addEventListener('click', event => {
+          const hit = event.target.closest('[data-bible-hit]');
+          if (hit) openBibleReference(state.bibleSearchResults[Number(hit.dataset.bibleHit)]);
+        });
         $('#hymnal-search')?.addEventListener('input', event => renderSongList(event.target.value));
         $('#hymnal-select')?.addEventListener('change', event => {if(event.target.value)openSong(event.target.value);});
         $('#faq-search')?.addEventListener('input', event => { state.faqQuery=event.target.value; const box=$('#faq-results'); if(box) box.innerHTML=faqResultsHtml(); scheduleTranslation(350); });
@@ -3629,7 +3734,17 @@
         const announcementShare=event.target.closest('[data-share-announcement]');
         if(announcementShare){const item=(state.data.announcements||[]).find(entry=>String(entry.id)===String(announcementShare.dataset.shareAnnouncement));if(item)return shareWhatsApp(announcementShareText(item),location.href.split('#')[0]+'#announcements');}
         const favorite=event.target.closest('[data-favorite-item]');if(favorite){try{return toggleFavorite(JSON.parse(favorite.dataset.favoriteItem));}catch(_){return toast('Item belum dapat disimpan.');}}
-        const saved=event.target.closest('[data-open-saved]');if(saved){const item=state.favorites.concat(state.recents).find(entry=>entry.key===saved.dataset.openSaved);if(!item)return;if(item.type==='hymnal'){navigate('hymnal');return setTimeout(()=>openSong(item.id),350);}if(item.type==='bible'){const parts=item.id.split('-');navigate('bible');return setTimeout(()=>{if($('#bible-book')){$('#bible-book').value=parts[0];fillBibleChapters();$('#bible-chapter').value=parts[1]||'1';openBibleChapter();}},500);}return navigate(item.route||'home');}
+        const saved=event.target.closest('[data-open-saved]');
+        if(saved){
+          const item=state.favorites.concat(state.recents).find(entry=>entry.key===saved.dataset.openSaved);
+          if(!item)return;
+          if(item.type==='hymnal')return navigate('hymnal').then(()=>openSong(item.id));
+          if(item.type==='bible'){
+            const [bookId,chapter]=item.id.split('-');
+            return navigate('bible').then(()=>openBibleReference({bookId,chapter}));
+          }
+          return navigate(item.route||'home');
+        }
         const scheduleTab = event.target.closest('[data-schedule-tab]');
         if (scheduleTab) { state.scheduleTab = scheduleTab.dataset.scheduleTab; render(); return; }
         const scheduleFilter = event.target.closest('[data-schedule-filter]');
@@ -3680,14 +3795,14 @@
         if (event.target.closest('[data-download-bible-book]')) return downloadBibleBook();
         const archive = event.target.closest('[data-download-archive]');
         if (archive) return downloadArchive(archive.dataset.downloadArchive);
-        if (event.target.closest('[data-song-prev]')) { state.hymnalReader.verseIndex--; return renderSongReader(); }
-        if (event.target.closest('[data-song-next]')) { state.hymnalReader.verseIndex++; return renderSongReader(); }
+        if (event.target.closest('[data-song-prev]')) return moveSongVerse(-1);
+        if (event.target.closest('[data-song-next]')) return moveSongVerse(1);
         const songSizeBtn = event.target.closest('[data-song-size]');
         if (songSizeBtn) {
           const sz = songSizeBtn.dataset.songSize;
           if (['small','normal','large'].includes(sz)) {
             safeStorage.set('galilea:song-font-size', sz);
-            return renderSongReader();
+            return applySongSize(sz);
           }
         }
         const searchResult = event.target.closest('[data-search-route]');

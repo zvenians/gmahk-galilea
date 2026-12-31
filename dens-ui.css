@@ -13,7 +13,7 @@
   font-weight: 100 800;
   font-display: swap;
 }
-:is([data-dens="admin"] body,#main,#footer,.notch,#book-picker-panel,#search-dialog,#reader-dialog,#settings-dialog,#photo-dialog,#toast-zone,#network-status) {
+:is([data-dens="admin"] body,#main,#footer,.notch,#book-picker-panel,#search-dialog,#reader-dialog,#settings-dialog,#photo-dialog,#toast-zone,#network-status,#presentation-shell:is([data-presentation-kind="bible"],[data-presentation-kind="song"]) .presentation-controls) {
   --dens-sans: "Figtree",ui-sans-serif,system-ui,sans-serif;
   --dens-mono: "JetBrains Mono",ui-monospace,monospace;
   --dens-field-radius: 14px;
@@ -56,6 +56,92 @@ html[data-theme="dark"] :is(body,#main,#footer,#book-picker-panel,#search-dialog
   }
   & input:is([type="checkbox"],[type="radio"]) { accent-color: var(--dens-accent); }
   & :is(input,textarea,button,select):disabled { opacity: .55; }
+}
+
+/* Dens UI Button: action, icon, segmented and list variants for the readers.
+   Native controls keep their keyboard semantics, including dynamically loaded lists. */
+:is(#app:is([data-page="bible"],[data-page^="hymnal"]),#book-picker-panel,#reader-dialog:has(.song-reader-shell),
+    #presentation-shell:is([data-presentation-kind="bible"],[data-presentation-kind="song"]) .presentation-controls) {
+  & button {
+    min-height: 44px;
+    font-family: var(--dens-sans);
+    font-weight: 600;
+    touch-action: manipulation;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    &:disabled { opacity: .5; cursor: default; }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  }
+  & :is(.btn,.icon-button,.book-picker-close,.book-picker-recent-btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    line-height: 1.3;
+  }
+  & :is(.icon-button,.book-picker-close) { min-width: 44px; padding: 0; }
+  & :is(.song-row,.book-picker-item,.bible-search-hit) {
+    border-radius: var(--dens-field-radius);
+    box-shadow: var(--dens-bevel);
+    text-align: left;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    html[data-motion="full"] & button {
+      transition: scale .16s var(--dens-ease),background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease;
+      &:enabled:active { scale: .96; }
+    }
+  }
+}
+
+/* Dens UI Item Group. One shared surface, with separators aligned to the text. */
+[data-dens="visitor"] [data-slot="item-group"] {
+  --item-icon: 44px;
+  --item-gap: 16px;
+  --item-pad: clamp(16px,1.7vw,24px);
+  display: grid;
+  gap: 0;
+  background: var(--dens-panel);
+  border: 1px solid var(--dens-border);
+  border-radius: var(--dens-card-radius);
+  box-shadow: var(--dens-bevel);
+  overflow: clip;
+  & [data-slot="item"] {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--item-icon) minmax(0,1fr) auto;
+    align-items: center;
+    gap: var(--item-gap);
+    padding: 18px var(--item-pad);
+    border: 0;
+    background: transparent !important;
+    color: var(--dens-ink);
+    text-decoration: none;
+    & + [data-slot="item"]::before {
+      content: "";
+      position: absolute;
+      inset: 0 var(--item-pad) auto calc(var(--item-pad) + var(--item-icon) + var(--item-gap));
+      height: 1px;
+      background: var(--dens-border);
+    }
+    &:not(a) > div { grid-column: 2/-1; }
+    &:focus-visible { outline: 2px solid var(--dens-accent); outline-offset: -3px; }
+  }
+  & [data-slot="item-media"] {
+    width: var(--item-icon);
+    height: var(--item-icon);
+    background: var(--dens-surface);
+    color: var(--dens-accent);
+    border-radius: 50%;
+    box-shadow: var(--dens-bevel);
+  }
+  & a[data-slot="item"]:is(:hover,:focus-visible) { background: var(--dens-hover) !important; }
+  & a[data-slot="item"] > .icon { width: 16px; height: 16px; color: var(--dens-muted); }
+  @media (max-width: 560px) {
+    --item-icon: 34px;
+    --item-pad: 12px;
+    --item-gap: 10px;
+  }
 }
 
 /* Dens UI Dialog, Navbar and Alert, adapted to native HTML for the
