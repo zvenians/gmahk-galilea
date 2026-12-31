@@ -1132,11 +1132,11 @@
         visitor:'sabat', activities:'keluarga', announcements:'pertemuan',
         gallery:'lilin', services:'pelayanan', faq:'ibadah-malam', contact:'jemaat'
       };
-      function scenePhoto(name, lazy=false) {
+      function scenePhoto(name, lazy=false, desktopWidth=lazy?'44vw':'69vw') {
         const base = '/assets/jemaat/' + name;
         return '<img class="scene-photo" data-scene="'+name+'" alt="" decoding="async" ' +
           (lazy ? 'loading="lazy"' : 'fetchpriority="high"') +
-          ' src="'+base+'-960.webp" srcset="'+base+'-960.webp 960w, '+base+'-1920.webp 1920w" sizes="(max-width: 760px) 100vw, '+(lazy?'44vw':'69vw')+'">';
+          ' src="'+base+'-960.webp" srcset="'+base+'-960.webp 960w, '+base+'-1920.webp 1920w" sizes="(max-width: 760px) 100vw, '+desktopWidth+'">';
       }
       function pageHead(eyebrow, title, description) {
         return '<section class="page-head">'+scenePhoto(pageScenes[state.route] || 'jemaat')+'<div class="shell"><div><p class="eyebrow">' + esc(eyebrow) + '</p><h1>' + esc(title) + '</h1>' + (description ? '<p class="lead">' + esc(description) + '</p>' : '') + '</div></div></section>';
@@ -1159,7 +1159,7 @@
         if (!summary) return emptyText('Jadwal ibadah terdekat belum tersedia.');
         const serviceBlocks = (summary.services || []).map(service => '<section class="service-block"><span class="chip brand">' + esc(service.title) + '</span>' + fieldsHtml(service.fields) + '</section>').join('');
         const serviceCount=(summary.services||[]).length;
-        return '<article class="card next-card"><div class="next-cover"><span class="chip">' + esc(summary.countdown || 'MENDATANG') + '</span><h3>' + esc(summary.dateLabel) + '</h3><div class="meta"><span>' + icon('clock') + esc(summary.time || '09.00 WITA') + '</span></div></div><div class="next-details"><p class="eyebrow">Ringkasan ibadah terdekat' + (serviceCount?' · '+serviceCount+' bagian':'') + '</p>' + serviceBlocks + '<div class="button-row" style="margin-top:26px"><button class="btn primary" type="button" data-present-schedule-summary>' + icon('external') + 'Tampilkan ringkasan</button><button class="btn whatsapp" type="button" data-whatsapp-summary>' + brandIcon('whatsapp') + 'WhatsApp</button><button class="btn" type="button" data-share-summary>' + icon('share') + 'Bagikan lainnya</button></div></div></article>';
+        return '<article class="card next-card"><div class="next-cover"><span class="chip">' + esc(summary.countdown || 'MENDATANG') + '</span><h3>' + esc(summary.dateLabel) + '</h3><div class="meta"><span>' + icon('clock') + esc(summary.time || '09.00 WITA') + '</span></div></div><div class="next-details"><p class="eyebrow">Ringkasan ibadah terdekat' + (serviceCount?' · '+serviceCount+' bagian':'') + '</p>' + serviceBlocks + '<div class="button-row" style="margin-top:26px"><button class="btn primary schedule-launch" type="button" data-slot="button" data-present-schedule-summary>' + icon('play') + 'Tampilkan ringkasan</button><button class="btn whatsapp" type="button" data-whatsapp-summary>' + brandIcon('whatsapp') + 'WhatsApp</button><button class="btn" type="button" data-share-summary>' + icon('share') + 'Bagikan lainnya</button></div></div></article>';
       }
 
       function homeStories(activities) {
@@ -1285,8 +1285,16 @@
         ).join('');
         const homeAnnouncements = announcements.map(item => {const meta=announcementGroupMeta(announcementCategory(item));return '<article class="journal-note"><div class="button-row"><span class="chip brand">'+esc(meta.label)+'</span><span class="chip">'+esc(item.dateLabel||'Pengumuman')+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.summary||'Buka pengumuman untuk melihat detailnya.')+'</p><div class="button-row"><span class="chip '+(item.priority==='PENTING'?'gold':'')+'">'+esc(item.priority||'NORMAL')+'</span><button class="link-arrow" type="button" data-open-announcement="'+attr(item.id)+'">Baca pengumuman'+icon('arrow')+'</button></div></article>';}).join('');
         const nextWorship = plan
-          ? '<button class="hero-next" type="button" data-route="today"><span class="hero-next-icon">'+icon('calendar')+'</span><span><small>'+esc(worshipTitle)+' · '+esc(plan.serviceType||'Ibadah')+'</small><strong>'+esc(plan.dateLabel)+' <span class="hero-time">'+esc(worshipTime)+'</span></strong></span>'+icon('chevron')+'</button>'
-          : '<div class="hero-next"><span class="hero-next-icon">'+icon('calendar')+'</span><span><small>Ibadah terdekat</small><strong>Jadwal belum tersedia.</strong></span></div>';
+          ? '<button class="hero-next" type="button" data-route="today"><span><small>'+esc(worshipTitle)+' <span aria-hidden="true">/</span> '+esc(serviceName)+'</small>'+
+            '<strong>'+esc(plan.dateLabel)+'</strong><span class="hero-time">'+icon('clock')+esc(worshipTime)+icon('chevron')+'</span></span></button>'
+          : '<div class="hero-next"><span><small>Ibadah terdekat</small><strong>Jadwal belum tersedia.</strong></span></div>';
+        const serviceLine = detail => {
+          const parts = String(detail || '').split(/\s*[•·]\s*/);
+          return parts.length===2 ? esc(parts[0])+'<span class="service-hour">'+esc(parts[1])+'</span>' : esc(detail);
+        };
+        const regularServices = [
+          ['sun','Ibadah Sabat',site.sabbath_service], ['moon','Ibadah Rabu malam',site.wednesday_service], ['map','Lokasi',site.address]
+        ].map(([symbol,label,detail])=>'<div class="service-reel-item"><small>'+icon(symbol)+label+'</small><strong>'+(symbol==='map'?esc(detail):serviceLine(detail))+'</strong></div>').join('');
 
         return '<section class="film-hero"><div class="film-scene">' +
           homeGallery('film-hero-media') +
@@ -1295,10 +1303,10 @@
           '<div class="film-greeting"><strong>' + esc(formatGreeting()) + ', ' + esc(site.greeting_audience || 'Jemaat Galilea') + '.</strong><span>' + esc(currentDateLabel()) + '</span></div></div>' +
           '<div class="visitor-welcome"><h1>' + heading + '</h1>' + (intro ? '<p class="film-hero-lead">'+esc(intro)+'</p>' : '') + '</div>' +
           story + '</div></div>' +
-          '<div class="film-hero-bottom">'+ nextWorship +
+          '<div class="worship-panorama">'+scenePhoto('lilin',true,'68vw')+'<div class="film-hero-bottom">'+ nextWorship +
           '<div class="film-hero-actions"><button class="btn primary" type="button" data-route="schedule">Semua jadwal'+icon('arrow')+'</button>' +
-          '<button class="btn ghost" type="button" data-route="visitor" aria-label="Panduan berkunjung">'+icon('map')+'<span>Panduan<span class="guide-detail"> berkunjung</span></span></button></div></div></section>' +
-          '<section class="service-reel" aria-label="Informasi ibadah"><div class="service-reel-item"><small>Ibadah Sabat</small><strong>' + esc(site.sabbath_service) + '</strong></div><div class="service-reel-item"><small>Ibadah Rabu Malam</small><strong>' + esc(site.wednesday_service) + '</strong></div><div class="service-reel-item"><small>Lokasi</small><strong>' + esc(site.address) + '</strong></div></section>' +
+          '<button class="btn ghost" type="button" data-route="visitor" aria-label="Panduan berkunjung">'+icon('map')+'<span>Panduan<span class="guide-detail"> berkunjung</span></span></button></div></div>' +
+          '<section class="service-reel" aria-label="Informasi ibadah">'+regularServices+'</section></div></section>' +
           '<section class="v18-today-hub"><div class="shell v18-today-grid">'+
           '<article class="v18-today-card primary" data-slot="card">'+scenePhoto('sabat',true)+'<span class="eyebrow">'+esc(liveStatus.label)+'</span>'+
           '<h2>'+esc(serviceName)+'</h2><p class="service-name">'+esc(plan ? scheduleDate : 'Jadwal ibadah belum tersedia.')+'</p>'+
@@ -1964,13 +1972,33 @@
           const books = filtered.filter(b => b.testament === code);
           if (!books.length) return '';
           return `<div class="book-picker-group">
-            <div class="book-picker-section-label">${label}</div>
+            <div class="book-picker-section-label">${label}<span>${books.length} kitab</span></div>
             <div class="book-picker-grid">
-              ${books.map(b => `<button type="button" class="book-picker-item${b.id===selectedId?' selected':''}" data-pick-book="${esc(b.id)}"><span class="book-picker-item-abr">${esc(getBookAbbr(b.id))}</span><span class="book-picker-item-name">${esc(b.name)}</span></button>`).join('')}
+              ${books.map(b => `<button type="button" class="book-picker-item${b.id===selectedId?' selected':''}" data-slot="button" data-pick-book="${attr(b.id)}" aria-pressed="${b.id===selectedId}">
+                <span class="book-picker-item-abr">${esc(getBookAbbr(b.id))}${b.id===selectedId?icon('check'):''}</span>
+                <span class="book-picker-item-name">${esc(b.name)}</span>
+                ${b.chapters?'<span class="book-length">'+esc(b.chapters)+' pasal</span>':''}
+              </button>`).join('')}
             </div>
           </div>`;
         }).join('');
         return recentsHtml + groupsHtml;
+      }
+
+      // Match the rendered columns, including both testament groups and short final rows.
+      function moveIndexFocus(event,gridSelector,itemSelector) {
+        if (!event.key.startsWith('Arrow') || event.altKey || event.metaKey || event.ctrlKey) return false;
+        const item=event.target.closest(itemSelector);
+        if (!item) return false;
+        const grid=item.closest(gridSelector);
+        const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+        const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns};
+        const items=$$(itemSelector,event.currentTarget);
+        const next=items[items.indexOf(item)+steps[event.key]];
+        if (!next) return false;
+        event.preventDefault();
+        next.focus();
+        return true;
       }
 
       function openBookPicker() {
@@ -2000,7 +2028,7 @@
             <div class="book-picker-search-wrap">
               <div class="book-picker-search">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
-                <input type="search" id="book-picker-input" class="book-picker-input" placeholder="Cari kitab atau singkatan…" autocomplete="off" enterkeyhint="search" autocorrect="off" autocapitalize="off" spellcheck="false">
+                <input type="search" id="book-picker-input" aria-label="Cari kitab atau singkatan" class="book-picker-input" placeholder="Cari kitab atau singkatan…" autocomplete="off" enterkeyhint="search" autocorrect="off" autocapitalize="off" spellcheck="false">
               </div>
             </div>
             <div class="book-picker-body" id="book-picker-body"></div>`;
@@ -2011,8 +2039,20 @@
           $('#book-picker-input').addEventListener('input', e => {
             const q = e.target.value.replace(/\s+/g,' ').trim();
             $('#book-picker-body').innerHTML = renderBookPickerBody(q);
+            $('#book-picker-body').scrollTop = 0;
           });
           panel.addEventListener('keydown', e => {
+            if (e.isComposing) return;
+            if (e.target.id==='book-picker-input' && ['Enter','ArrowDown'].includes(e.key)) {
+              const first = panel.querySelector('.book-picker-item');
+              if (first) {
+                e.preventDefault();
+                if (e.key==='Enter' && e.target.value.trim()) first.click();
+                else first.focus();
+              }
+              return;
+            }
+            if (moveIndexFocus(e,'.book-picker-grid','.book-picker-item')) return;
             if (e.key === 'Escape') { e.preventDefault(); closeBookPicker(); }
             if (e.key !== 'Tab') return;
             const items = panel.querySelectorAll('button:enabled,input:enabled');
@@ -2114,7 +2154,7 @@
             '<div class="field-control"><label for="hymnal-select">Pilih lagu</label><select id="hymnal-select" aria-label="Pilih Lagu Tema atau Lagu Sion"><option value="">Memuat daftar lagu…</option></select></div>'+
             '<div class="field-control"><label for="hymnal-search">Cari Lagu Sion</label><div class="hymnal-search-box"><input id="hymnal-search" type="search" placeholder="Nomor atau judul lagu…"><button class="btn" type="button" id="random-song">Lagu acak' + icon('music') + '</button></div></div>'+
             '<div class="hymnal-actions"><span class="chip hymnal-count" id="song-count">Memuat…</span><button class="btn soft" type="button" data-download-archive="hymnal">' + icon('download') + 'Unduh PDF lengkap</button></div>'+
-          '</div>'+hymnCacheStatusHtml()+'<div id="hymnal-content">' + loadingBox() + '</div></div></section>';
+          '</div>'+hymnCacheStatusHtml()+'<div id="hymnal-content">' + loadingBox() + '</div><span id="hymnal-range-status" class="sr-only" role="status"></span></div></section>';
       }
       async function loadHymnal() {
         try {
@@ -2130,13 +2170,38 @@
           const selector=$('#hymnal-select');
           if(selector){selector.innerHTML='<option value="">Pilih lagu</option>'+(state.data.themeSong?'<option value="theme">Lagu Tema — '+esc(state.data.themeSong.title)+'</option>':'')+(state.hymnal.songs||[]).map(song=>'<option value="'+attr(song.number)+'">'+esc(song.number+' · '+song.title)+'</option>').join('');selector.value='';}
           loadDownloadArchives();
-          renderSongList('');
+          renderSongList($('#hymnal-search')?.value);
         } catch (error) { if ($('#hymnal-content')) $('#hymnal-content').innerHTML = errorBox(error.message); }
       }
-      function renderSongList(query) {
+      const songsPerPage = 60;
+      function renderSongList(query, page=0) {
         const needle = String(query || '').toLowerCase().trim();
-        const songs = (state.hymnal ? state.hymnal.songs : []).filter(song => !needle || String(song.number).includes(needle) || song.title.toLowerCase().includes(needle)).slice(0,120);
-        $('#hymnal-content').innerHTML = songs.length ? '<div class="song-list">' + songs.map(song => '<button class="song-row" type="button" data-song="' + song.number + '"><span class="song-number">' + song.number + '</span><span>' + esc(song.title) + '</span>' + icon('chevron') + '</button>').join('') + '</div>' : emptyText('Lagu tidak ditemukan.');
+        const songs = (state.hymnal?.songs || []).filter(song =>
+          !needle || String(song.number).includes(needle) || song.title.toLowerCase().includes(needle)
+        );
+        const content = $('#hymnal-content');
+        const start = page * songsPerPage;
+        const visible = songs.slice(start,start + songsPerPage);
+        const end = start + visible.length;
+        const range = songs.length ? (start+1)+'–'+end+' dari '+songs.length : '0 lagu';
+        const pager = (target, label, arrow, disabled) =>
+          '<button type="button" class="icon-button" data-slot="button" data-song-page="'+target+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'>'+icon(arrow)+'</button>';
+        const pages = songs.length>songsPerPage ? '<div class="song-pages">'+
+          pager(page-1,'Halaman sebelumnya','arrow-left',start===0)+
+          pager(page+1,'Halaman berikutnya','arrow',end===songs.length)+'</div>' : '';
+        content.innerHTML =
+          '<section class="hymnal-index" aria-label="Daftar Lagu Sion">'+
+            '<div class="hymnal-index-head">'+
+              '<div><h2>'+(needle?'Hasil pencarian':'Daftar lagu')+'</h2><span class="song-range">'+range+'</span></div>'+
+              pages+
+            '</div>'+
+            (songs.length ? '<div class="song-list">'+visible.map(song =>
+              '<button class="song-row" data-slot="button" type="button" data-song="'+attr(song.number)+'">'+
+              '<span class="song-number">'+esc(song.number)+'</span><span class="song-title">'+esc(song.title)+'</span>'+icon('chevron')+'</button>'
+            ).join('')+'</div>' : emptyText('Lagu tidak ditemukan.'))+
+            (pages?'<div class="hymnal-index-foot"><span class="song-range">'+range+'</span>'+pages+'</div>':'')+
+          '</section>';
+        $('#hymnal-range-status').textContent = range;
       }
       async function openSong(number) {
         if(String(number)==='theme')return openThemeSong();
@@ -2146,6 +2211,9 @@
         try {
           const song = saved || await getViewerHymnalSong(number);
           if(sequence!==songOpenSequence || !$('#reader-dialog').open)return;
+          const row = $$('.song-list [data-song]').find(item=>item.dataset.song===String(number));
+          $('.song-list [aria-current]')?.removeAttribute('aria-current');
+          row?.setAttribute('aria-current','true');
           state.hymnalReader = {song:song,verseIndex:0,isTheme:false};
           renderSongReader();
         } catch (error) { if(sequence===songOpenSequence && $('#reader-dialog').open)$('#reader-body').innerHTML = errorBox(error.message); }
@@ -2377,10 +2445,14 @@
       }
       function layoutPresentationFrame(){
         const shell=$('#presentation-shell'),frame=$('#presentation-frame');if(!shell||!frame)return;
+        frame.style.removeProperty('zoom');
         if(!shell.classList.contains('is-projector')){frame.style.removeProperty('width');frame.style.removeProperty('height');return;}
         const bounds=shell.getBoundingClientRect();if(bounds.width<=0||bounds.height<=0)return;
         const width=Math.min(bounds.width,bounds.height*16/9),height=width*9/16;
-        frame.style.width=width+'px';frame.style.height=height+'px';
+        // Keep the slide's 16:9 composition at phone widths. The controls are outside the frame.
+        const scale = shell.dataset.presentationType==='schedule' ? Math.min(1,width/1024) : 1;
+        if(scale<1)frame.style.zoom=String(scale);
+        frame.style.width=width/scale+'px';frame.style.height=height/scale+'px';
       }
       function schedulePresentationFit(){
         window.cancelAnimationFrame(presentationFitFrame);window.clearTimeout(presentationFitTimer);
@@ -2541,13 +2613,29 @@
         if(!items.length)return toast('Belum ada pengumuman pada kategori ini.');
         launchPresentation({type:'announcement',index:0,scale:storedPresentationScale('announcement'),fittedScale:1,item:items,announcementCategory:normalized,blackout:false,projector:safeStorage.get('galilea:presentation-projector','0')==='1',theme:storedPresentationTheme()});
       }
+      function scheduleDial(time) {
+        const match = String(time).match(/(\d{1,2})[.:](\d{2})/);
+        if (!match || +match[1]>23 || +match[2]>59) return '';
+        const minutes = Number(match[2]);
+        const hourAngle = (Number(match[1])%12)*30 + minutes/2;
+        return '<div class="schedule-dial" aria-hidden="true" style="--hour:'+hourAngle+'deg;--minute:'+minutes*6+'deg"><i></i><i></i></div>';
+      }
       function scheduleSummarySlides(){
         const slides=[];
+        const perSlide = matchMedia('(max-width:800px) and (orientation:portrait), (max-height:540px)').matches ? 4 : 8;
         scheduleSummaryEntries().forEach(entry=>{
-          const item=entry.source,time=String(item.time||'').replace(':','.')+(String(item.time||'').toUpperCase().includes('WITA')?'':' WITA');
+          const item=entry.source, rawTime=String(item.time||item.timeLabel||'').trim();
+          const time=rawTime ? rawTime.replace(':','.')+(/WITA/i.test(rawTime)?'':' WITA') : 'Waktu menyusul';
           slides.push({kind:'overview',title:entry.label,dateLabel:item.dateLabel||'Jadwal terdekat',time:time,countdown:item.countdown||'MENDATANG',fields:[]});
           const services=(item.services||[]).length?item.services:[{title:entry.label,fields:item.fields||[]}];
-          services.filter(service=>(service.fields||[]).length).forEach(service=>{const fields=service.fields||[],parts=Math.max(1,Math.ceil(fields.length/8));for(let index=0;index<fields.length;index+=8)slides.push({kind:'service',title:service.title+(parts>1?' · '+(Math.floor(index/8)+1)+'/'+parts:''),dateLabel:item.dateLabel||'',time:time,countdown:item.countdown||'',fields:fields.slice(index,index+8)});});
+          for (const service of services) {
+            const fields=service.fields||[],parts=Math.ceil(fields.length/perSlide);
+            for(let index=0;index<fields.length;index+=perSlide){
+              const part=parts>1 ? ' · '+(1+index/perSlide)+'/'+parts : '';
+              slides.push({kind:'service',title:service.title+part,dateLabel:item.dateLabel||'',time,
+                countdown:item.countdown||'',fields:fields.slice(index,index+perSlide)});
+            }
+          }
         });
         slides.push(...worshipClosingSlides(selectedWorshipPlan()));
         return slides;
@@ -2611,9 +2699,15 @@
           }else if(slide.kind==='connection'){
             stage.innerHTML='<article class="presentation-connect"><section class="presentation-connect-intro"><span class="presentation-verse-label">TETAP TERHUBUNG</span><h2>'+esc(slide.title)+'</h2><p>'+esc(slide.copy||'Informasi resmi Jemaat Galilea Balikpapan.')+'</p></section><section class="presentation-connect-grid">'+(slide.fields||[]).map(field=>'<div class="presentation-connect-card"><small>'+esc(field.label)+'</small><strong>'+esc(field.value||'—')+'</strong></div>').join('')+'</section></article>';
           }else if(isOverview){
-            stage.innerHTML='<article class="presentation-schedule is-overview"><section class="presentation-schedule-overview-copy"><div class="presentation-schedule-meta"><span class="presentation-verse-label">IBADAH TERDEKAT</span>'+(slide.countdown?'<span class="presentation-schedule-countdown">'+esc(slide.countdown)+'</span>':'')+'</div>'+heading+'<h3 class="presentation-schedule-date">'+esc(slide.dateLabel)+'</h3><div class="presentation-schedule-time">'+icon('clock')+'<span>'+esc(slide.time)+'</span></div></section><aside class="presentation-schedule-overview-art" aria-hidden="true"><span>RINGKASAN</span><strong>JADWAL<br>IBADAH</strong><small>GMAHK GALILEA<br>BALIKPAPAN</small></aside></article>';
+            stage.innerHTML='<article class="presentation-schedule is-overview">'+
+              '<section class="presentation-schedule-overview-copy">'+
+              '<div class="presentation-schedule-meta"><span>Jadwal ibadah</span></div>'+heading+
+              '<h3 class="presentation-schedule-date">'+esc(slide.dateLabel)+'</h3>'+
+              '<div class="presentation-schedule-time">'+icon('clock')+'<span>'+esc(slide.time)+'</span>'+
+              (slide.countdown?'<span class="schedule-until">'+esc(slide.countdown)+'</span>':'')+'</div></section>'+
+              scheduleDial(slide.time)+'</article>';
           }else{
-            stage.innerHTML='<article class="presentation-schedule is-service"><aside class="presentation-schedule-sidebar"><span class="presentation-verse-label">JENIS IBADAH</span>'+heading+subline+'<span class="presentation-schedule-sidebar-note">Ringkasan ibadah terdekat</span></aside><section class="presentation-schedule-board"><header class="presentation-schedule-board-head"><strong>Susunan Petugas</strong><span>'+esc((slide.fields||[]).length)+' bagian pelayanan</span></header>'+fields+'</section></article>';
+            stage.innerHTML='<article class="presentation-schedule is-service"><aside class="presentation-schedule-sidebar"><div class="presentation-schedule-meta"><span>Pelayanan</span></div>'+heading+subline+'</aside><section class="presentation-schedule-board"><header class="presentation-schedule-board-head"><strong>Susunan petugas</strong><span>'+esc((slide.fields||[]).length)+' bagian pelayanan</span></header>'+fields+'</section></article>';
           }
           counter.textContent='Bagian '+(view.index+1)+' / '+slides.length;counter.setAttribute('aria-label','Bagian '+(view.index+1)+' dari '+slides.length);
           $('[data-presentation-prev]').disabled=view.index===0;$('[data-presentation-next]').disabled=view.index>=slides.length-1;
@@ -3216,6 +3310,17 @@
           if (hit) openBibleReference(state.bibleSearchResults[Number(hit.dataset.bibleHit)]);
         });
         $('#hymnal-search')?.addEventListener('input', event => renderSongList(event.target.value));
+        $('#hymnal-content')?.addEventListener('keydown', event => moveIndexFocus(event,'.song-list','.song-row'));
+        $('#hymnal-content')?.addEventListener('click', event => {
+          const pager = event.target.closest('[data-song-page]');
+          if (!pager || pager.disabled) return;
+          const label = pager.getAttribute('aria-label');
+          renderSongList($('#hymnal-search').value,Number(pager.dataset.songPage));
+          const buttons = $$('.hymnal-index-head [data-song-page]:enabled');
+          const focus = buttons.find(btn=>btn.getAttribute('aria-label')===label) || buttons[0];
+          focus?.focus({preventScroll:true});
+          if (pager.closest('.hymnal-index-foot')) $('#hymnal-content').scrollIntoView({block:'start',behavior:'instant'});
+        });
         $('#hymnal-select')?.addEventListener('change', event => {if(event.target.value)openSong(event.target.value);});
         $('#faq-search')?.addEventListener('input', event => { state.faqQuery=event.target.value; const box=$('#faq-results'); if(box) box.innerHTML=faqResultsHtml(); scheduleTranslation(350); });
         $('#random-song')?.addEventListener('click', () => state.hymnal && openSong(state.hymnal.songs[Math.floor(Math.random()*state.hymnal.songs.length)].number));

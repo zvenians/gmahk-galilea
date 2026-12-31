@@ -284,10 +284,25 @@ try{
   for(const kind of ['song','bible']){
     await page.goto(base+'/#'+(kind==='song'?'hymnal':'bible'));await loaded();
     if(kind==='song'){
+      const list=page.locator('#hymnal-content .song-list');
+      await list.waitFor();
+      assert.equal(await list.locator('[data-song]').count(),60);
+      await page.locator('.hymnal-index-head [data-song-page="1"]').click();
+      assert.equal(await list.locator('[data-song]').first().getAttribute('data-song'),'61');
+      await page.locator('.hymnal-index-foot [data-song-page="0"]').click();
+      await page.locator('#hymnal-search').fill('525');
+      assert.equal(await list.locator('[data-song]').first().getAttribute('data-song'),'525');
+      assert.equal(await page.locator('[data-song-page]').count(),0);
+      await page.locator('#hymnal-search').clear();
       await page.locator('[data-song="1"]').click();
     }else{
       await page.locator('#bible-book-trigger').click();
       await page.locator('[data-pick-book="GEN"]').first().click();
+      await page.locator('#bible-book-trigger').click();
+      const selected=page.locator('.book-picker-item[aria-pressed="true"]');
+      assert.equal(await selected.getAttribute('data-pick-book'),'GEN');
+      assert.equal(await selected.locator('.book-length').textContent(),'50 pasal');
+      await selected.click();
       await page.locator('#bible-chapter').selectOption('1');
       await page.locator('#bible-verse').fill('1');
       await page.locator('#bible-open').click();
@@ -310,6 +325,8 @@ try{
   }
   await page.goto(base+'/#schedule');await loaded();
   await page.locator('[data-present-schedule-summary]').first().click();await screenPalette('brown');
+  await page.locator('#presentation-stage .presentation-schedule-date').waitFor();
+  assert.doesNotMatch(await page.locator('#presentation-frame').evaluate(node=>getComputedStyle(node,'::before').backgroundImage),/url\(/);
   for(let slide=0;slide<20;slide++){
     for(const mode of ['light','dark']){
       const light=await page.locator('#presentation-shell').evaluate(node=>node.classList.contains('is-light'));
