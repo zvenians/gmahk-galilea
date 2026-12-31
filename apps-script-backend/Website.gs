@@ -48,7 +48,7 @@ const GW = Object.freeze({
     hymnal: 'https://raw.githubusercontent.com/PaulTitto/LaguSion-indo/main/sda-hymnal-db-in.json',
     hymnalProject: 'https://github.com/PaulTitto/LaguSion-indo',
     adventTheme: 'https://news.adventist.asia/all/ssd-launches-mission-reaps',
-    adventLogo: 'https://gmahk-galilea.vercel.app/assets/logo-galilea-icon-192.png',
+    adventLogo: 'https://gmahk-galilea.vercel.app/assets/logo-galilea-putih-192.png',
     devotionalYoutubeChannel: '',
     devotionalYoutubeHandle: '@HopeChannelIndonesiaTV',
     devotionalYoutubeUrl: 'https://www.youtube.com/@HopeChannelIndonesiaTV'

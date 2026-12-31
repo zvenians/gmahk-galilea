@@ -280,7 +280,7 @@ html[data-palette] #presentation-shell[data-presentation-type="welcome"].is-proj
 }
 .notch-name, .notch-action { display: flex; align-items: center; white-space: nowrap; }
 .notch-name { font-weight: 650; gap: 8px; }
-.notch-name img { object-fit: contain; filter: contrast(1.25); mix-blend-mode: lighten; }
+.notch-name img { object-fit: contain; }
 .notch-action { min-width: 0; gap: 6px; color: var(--tone-300); font-size: 14px; font-weight: 500; }
 .notch-toggle[aria-expanded="false"] .notch-action { padding-left: 16px; border-left: 1px solid #ffffff24; }
 .notch-action .menu-label { font: inherit; letter-spacing: normal; text-transform: none; overflow: hidden; text-overflow: ellipsis; }

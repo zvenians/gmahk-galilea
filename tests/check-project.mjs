@@ -90,10 +90,16 @@ for (const file of ['dens-ui.css','visitor-ui.css','appearance.css','viewer.js']
 assert.doesNotMatch(worker, /vendor\/lenis-/, 'Lenis hanya dimuat bila diperlukan.');
 assert.match(worker, /\/page-turn\.js/);
 assert.match(worker, /\/page-turn\.css/);
-assert.match(index, /GALILEA-DUAL-BRAND-31-0-0/);
-assert.match(index, /assets\/logo-galilea-light\.webp/);
-assert.match(index, /assets\/logo-galilea-dark\.webp/);
-assert.match(index, /class="theme-logo-pair presentation-logo"/);
+assert.match(index, /class="notch-identity"><img class="galilea-mark"/);
+assert.match(index, /class="galilea-mark presentation-logo"/);
+assert.match(index, /class="galilea-mark footer-logo"/);
+for (const source of [index, worker, read('manifest.webmanifest')]) {
+  assert.match(source, /assets\/logo-galilea-putih\.webp/);
+  assert.match(source, /assets\/logo-galilea-putih-192\.png/);
+  assert.doesNotMatch(source, /logo-galilea-(?:light|dark|icon-192)\./);
+}
+assert.ok(fs.existsSync(path.join(root, 'assets/logo-galilea-putih.webp')));
+assert.ok(fs.existsSync(path.join(root, 'assets/logo-galilea-putih-192.png')));
 assert.doesNotMatch(index, /adventist_logo\.png/);
 assert.ok(fs.existsSync(path.join(root, 'assets/logo-galilea-light.webp')));
 assert.ok(fs.existsSync(path.join(root, 'assets/logo-galilea-dark.webp')));
@@ -205,8 +211,9 @@ assert.match(website, /presentation_schedule_background_url/);
 assert.match(proxy, /public, s-maxage=900, stale-while-revalidate=1800/);
 // REMOVED
 assert.match(adminHtml, /GALILEA-ADMIN-BOOTSTRAP-35-8-0/);
-assert.match(adminHtml, /logo-galilea-light\.webp/);
-assert.match(adminHtml, /logo-galilea-dark\.webp/);
+assert.match(adminHtml, /logo-galilea-putih\.webp/);
+assert.doesNotMatch(adminHtml, /logo-galilea-(?:light|dark)\.webp/);
+assert.match(website, /logo-galilea-putih-192\.png/);
 assert.doesNotMatch(adminHtml, /adventist_logo\.png/);
 assert.match(adminHtml, /name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover"/);
 assert.match(adminHtml, /responsive admin lock: iPhone, Android, tablet, dan desktop/);

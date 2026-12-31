@@ -1377,7 +1377,7 @@
   .orbit::after { position: absolute; left: 50%; top: -3px; width: 7px; height: 7px; border-radius: 50%; content: ""; background: #ededea; transform: translateX(-50%) }
   @keyframes spin { to { transform: rotate(360deg) } }
   .cross { display: none !important }
-  .loader-advent { width: 50px; height: 50px; object-fit: contain; filter: none !important; animation: admin-float 2s ease-in-out infinite }
+  .loader-advent { width: 50px; height: 50px; object-fit: contain; animation: admin-float 2s ease-in-out infinite }
   .loader-note { display: block; margin-top: 4px; color: rgba(255,255,255,0.45); font-size: 0.57rem; font-weight: 700; letter-spacing: 0.14em; text-align: center; text-transform: uppercase }
   .loader p { color: rgba(255,255,255,0.65); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: center }
   @keyframes admin-float { 50% { transform: translateY(-4px) } }
@@ -1396,7 +1396,7 @@
     box-shadow: var(--shadow-lg);
     text-align: left;
   }
-  .gate-logo { width: 54px; height: 54px; margin: 0 0 20px; object-fit: contain; display: block; filter: none !important }
+  .gate-logo { width: 54px; height: 54px; margin: 0 0 20px; object-fit: contain; display: block }
   .gate-card h1 { max-width: 480px; font-size: clamp(2.3rem, 6vw, 4.4rem); letter-spacing: -0.06em }
   .gate-message { font-size: 0.9rem }
   .steps { display: grid; gap: 7px; margin: 20px 0; text-align: left }
@@ -1420,15 +1420,10 @@
   @keyframes toast { from { opacity: 0; transform: translateY(8px) } }
 
   /* ── 29. LOGO / THEME ───────────────────────────────────────────────── */
-  .theme-logo-pair { position: relative; display: grid; flex: 0 0 auto; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; isolation: isolate }
-  .theme-logo-pair > img { grid-area: 1/1; width: 100%; height: 100%; object-fit: cover; filter: none !important; opacity: 1; transition: opacity 0.2s var(--ease) }
-  .theme-logo-pair .logo-dark { display: none }
-  [data-theme="dark"] .theme-logo-pair .logo-light { display: none }
-  [data-theme="dark"] .theme-logo-pair .logo-dark { display: block }
-  .brand-logo { width: 36px; height: 36px; filter: none !important }
-  .brand:hover .theme-logo-pair > img { transform: scale(1.04) }
-  .official-advent-logo { display: block; object-fit: contain }
-  [data-theme="dark"] .gate-logo { filter: brightness(0) invert(1) }
+  .galilea-mark { display: block; flex: none; object-fit: contain; transition: transform .2s var(--ease) }
+  :root:not([data-theme="dark"]) .galilea-mark { filter: drop-shadow(0 0 1px rgba(12,19,24,.9)) drop-shadow(0 1px 3px rgba(12,19,24,.58)) }
+  .brand-logo { width: 36px; height: 36px }
+  .brand:hover .galilea-mark { transform: scale(1.04) }
 
   /* Active nav state overrides */
   [data-theme="light"] .nav-item { color: var(--soft) }
@@ -1634,7 +1629,7 @@
     }
     .orbit, .loader-advent { animation: none !important }
     .loader-mark::before, .loader-mark::after { animation: none !important }
-    .theme-logo-pair > img { transition: none }
+    .galilea-mark { transition: none }
   }
   /* Landscape remains static; the workspace is the only frosted surface. */
   :root { --sidebar: 0px; --surface: #fbfcf8; --bg: #e9eee4; --radius: 10px }
@@ -2000,7 +1995,7 @@
     <symbol id="i-layout" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></symbol>
   </svg>
 
-  <div class="loader" id="loader"><div><div class="loader-mark"><span class="orbit"></span><span class="theme-logo-pair loader-advent" aria-hidden="true"><img class="logo-light" src="https://gmahk-galilea.vercel.app/assets/logo-galilea-light.webp" alt=""><img class="logo-dark" src="https://gmahk-galilea.vercel.app/assets/logo-galilea-dark.webp" alt=""></span></div><p>Menyiapkan ruang kerja Galilea</p><span class="loader-note">Konten · Persetujuan · Pelayanan</span></div></div>
+  <div class="loader" id="loader"><div><div class="loader-mark"><span class="orbit"></span><img class="galilea-mark loader-advent" src="https://gmahk-galilea.vercel.app/assets/logo-galilea-putih.webp" alt=""></div><p>Menyiapkan ruang kerja Galilea</p><span class="loader-note">Konten · Persetujuan · Pelayanan</span></div></div>
   <div id="root"></div>
   <div class="toast-zone" id="toasts" aria-live="polite"></div>
 
@@ -2023,7 +2018,7 @@
     const $=(s,c)=>(c||document).querySelector(s), $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
     const state={boot:null,route:'dashboard',entity:null,entityData:null,search:'',status:'ALL',approvalStatus:'PENDING',approvals:[],approvalCache:{},currentEdit:null,currentReview:null,reviewMode:'',currentService:null,users:[],services:[],activity:null,notifications:{count:0,items:[],checkedAt:''},notificationTimer:null,searchTimer:null,dashboardRequest:0,routeRequest:0,editorDirty:false,confirmResolve:null};
     const icon=name=>'<svg class="icon"><use href="#i-'+name+'"/></svg>';
-    const logoMark=className=>'<span class="theme-logo-pair '+attr(className||'brand-logo')+'" role="img" aria-label="Logo GMAHK Galilea"><img class="logo-light" src="https://gmahk-galilea.vercel.app/assets/logo-galilea-light.webp" alt=""><img class="logo-dark" src="https://gmahk-galilea.vercel.app/assets/logo-galilea-dark.webp" alt=""></span>';
+    const logoMark=className=>'<img class="galilea-mark '+attr(className||'brand-logo')+'" src="https://gmahk-galilea.vercel.app/assets/logo-galilea-putih.webp" alt="Logo GMAHK Galilea">';
     const esc=value=>String(value==null?'':value).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
     const attr=esc;
     function server(name,args,timeoutMs){

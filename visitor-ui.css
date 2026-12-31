@@ -2330,7 +2330,6 @@ html[data-dens="visitor"] .notch {
     max-width: calc(var(--compact) - var(--menu-width) - var(--notch-end));
     justify-content: center;
     gap: .27em;
-    mix-blend-mode: lighten;
     translate: var(--brand-offset,0px) 0;
   }
   & .notch-action {
