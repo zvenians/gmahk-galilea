@@ -4131,18 +4131,40 @@
       function setupNewYearNotch() {
         const greeting = $('.notch-wish');
         if (!greeting) return;
+        const brand = $('.notch-identity');
+        const name = $('.notch-name');
         const start = Date.parse('2026-12-31T00:00:00+08:00');
         const end = Date.parse('2027-02-01T00:00:00+08:00');
+        if (Date.now() >= end) return;
+        // The prefixes share a right edge. Recenter the shorter label after fonts or zoom change.
+        function center() {
+          const difference = (brand.getBoundingClientRect().width - greeting.getBoundingClientRect().width) / 2;
+          name.style.setProperty('--brand-offset', Math.min(0,difference)+'px');
+          name.style.setProperty('--wish-offset', Math.min(0,-difference)+'px');
+        }
+        const sizes = window.ResizeObserver && new ResizeObserver(center);
         let timer;
         function sync() {
           clearTimeout(timer);
           const now = Date.now();
           greeting.hidden = now < start || now >= end;
+          if (greeting.hidden) {
+            sizes?.disconnect();
+            name.style.removeProperty('--brand-offset');
+            name.style.removeProperty('--wish-offset');
+          } else {
+            sizes?.observe(brand);
+            sizes?.observe(greeting);
+            center();
+          }
+          if (now >= end) {
+            document.removeEventListener('visibilitychange',sync);
+            window.removeEventListener('pageshow',sync);
+          }
           if (now < end && !document.hidden) {
             timer = setTimeout(sync, Math.min(86400000, (now < start ? start : end) - now));
           }
         }
-        if (Date.now() >= end) return;
         document.addEventListener('visibilitychange', sync);
         window.addEventListener('pageshow', sync);
         sync();

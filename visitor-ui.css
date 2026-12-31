@@ -2311,20 +2311,31 @@ html[data-dens="visitor"] :is(#main #app,#settings-dialog,.notch,#presentation-s
   [data-motion="full"] #main .book-picker-trigger-caret { transition: rotate .24s var(--dens-ease); }
 }
 
-/* Both frames occupy the same cell. Only the stamp moves. */
+/* Center the visible wordmark in the space up to the Menu divider. */
 html[data-dens="visitor"] .notch {
-  --stamp-gap: 7px;
+  --menu-width: 78px;
+  --notch-end: 22px;
   & .notch-toggle {
     position: relative;
     justify-content: center;
     align-items: center;
-    gap: 14px;
-    padding-inline: 12px;
+    gap: 0;
+    padding-inline: 0;
     overflow: hidden;
     isolation: isolate;
   }
-  & .notch-name { gap: .27em; }
+  & .notch-name {
+    flex: 1;
+    min-width: 0;
+    max-width: calc(var(--compact) - var(--menu-width) - var(--notch-end));
+    justify-content: center;
+    gap: .27em;
+    mix-blend-mode: lighten;
+    translate: var(--brand-offset,0px) 0;
+  }
   & .notch-action {
+    flex: 0 0 var(--menu-width);
+    margin-right: var(--notch-end);
     justify-content: center;
     padding-left: 14px;
     border-left: 1px solid #ffffff24;
@@ -2335,22 +2346,18 @@ html[data-dens="visitor"] .notch {
     border-color: transparent;
   }
   &:has(.notch-wish:not([hidden])) {
-    --compact: 326px;
-    @media (max-width:620px) { --compact: 292px; }
-    & .notch-identity {
-      justify-content: space-between;
-      font-size: 1.06em;
-      letter-spacing: .32em;
-      font-weight: 670;
-      & img { width: 34px; height: 34px; }
-    }
+    --compact: 310px;
+    @media (max-width:620px) { --compact: 280px; }
   }
   @media (max-width:620px) {
-    & .notch-toggle { gap: 13px; }
+    --menu-width: 70px;
+    --notch-end: 18px;
     & .notch-action { padding-left: 10px; }
   }
   @media (max-width:319px) {
-    & .notch-toggle { font-size: 12px; gap: 8px; padding-inline: 6px; }
+    --menu-width: 64px;
+    --notch-end: 12px;
+    & .notch-toggle { font-size: 12px; }
     & .notch-action { font-size: 12px; gap: 3px; padding-left: 8px; }
   }
 }
@@ -2360,22 +2367,23 @@ html[data-dens="visitor"] .notch {
   grid-template-areas: "stamp";
   height: 34px;
   overflow: clip;
-  mix-blend-mode: lighten;
 }
 .notch-identity, .notch-wish:not([hidden]) {
   grid-area: stamp;
+  width: max-content;
+  justify-self: end;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--stamp-gap);
   height: 100%;
 }
-.notch-identity { gap: 6px; }
+.notch-identity { gap: 4px; }
 .notch-wish {
   font: inherit;
-  letter-spacing: -.015em;
   translate: 0 110%;
-  & svg { color: var(--tone-100); width: 1.65em; height: 1.65em; }
+}
+@keyframes notch-center {
+  0%,44%,100% { translate: var(--brand-offset,0px) 0; }
+  50%,94% { translate: var(--wish-offset,0px) 0; }
 }
 @keyframes notch-brand-scroll {
   0%,44%,100% { translate: 0 0; opacity: 1; }
@@ -2383,6 +2391,9 @@ html[data-dens="visitor"] .notch {
   51%,94% { translate: 0 110%; opacity: 0; }
 }
 @media (prefers-reduced-motion:no-preference) {
+  html[data-motion="full"] .notch-name:has(.notch-wish:not([hidden])) {
+    animation: notch-center 10s cubic-bezier(.44,0,.16,1) infinite;
+  }
   html[data-motion="full"] .notch-stamp:has(.notch-wish:not([hidden])) {
     & > span { animation: notch-brand-scroll 10s cubic-bezier(.44,0,.16,1) infinite; }
     & .notch-wish { animation-delay: -5s; }

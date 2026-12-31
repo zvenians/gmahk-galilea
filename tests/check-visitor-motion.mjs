@@ -210,7 +210,7 @@ try {
     if (mode === 'touch') {
       await page.evaluate(() => document.fonts.ready);
       const frames = await page.locator('.notch-stamp').evaluate(stamp => {
-        const animations = stamp.getAnimations({subtree:true});
+        const animations = stamp.parentElement.getAnimations({subtree:true});
         const rect = node => node.getBoundingClientRect().toJSON();
         return [0,5100].map(time => {
           for (const a of animations) { a.pause(); a.currentTime = time; }
@@ -220,7 +220,8 @@ try {
             top:rect(stamp).y, height:rect(stamp).height,
             fits:stamp.lastElementChild.scrollWidth <= stamp.clientWidth + 1 &&
               rect(stamp.lastElementChild.querySelector('span')).height < 22,
-            centered:Math.abs((rect(stamp).x + rect(document.querySelector('.notch-action')).right) / 2 - innerWidth / 2) < 1
+            centered:Math.abs((rect(time ? stamp.lastElementChild : stamp.firstElementChild).left + rect(stamp.nextElementSibling).right -
+              rect(document.querySelector('#mobile-toggle')).left - rect(document.querySelector('.notch-action')).left) / 2) < 1
           };
         });
       });
@@ -229,7 +230,9 @@ try {
       assert.ok(frames[1].fits && frames.every(frame => frame.centered));
       assert.ok(Math.abs(frames[0].wish - frames[0].top) >= frames[0].height);
       assert.ok(Math.abs(frames[1].brand - frames[1].top) >= frames[1].height);
-      assert.deepEqual(frames[0].galilea,frames[1].galilea);
+      assert.equal(frames[0].galilea.y,frames[1].galilea.y);
+      assert.ok(frames[0].galilea.x < frames[1].galilea.x);
+      assert.equal(await page.locator('.notch-wish svg').count(),0);
       assert.deepEqual(frames[0].menu,frames[1].menu);
       await page.clock.setFixedTime(new Date('2027-01-31T16:00:00Z'));
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
