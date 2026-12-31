@@ -1248,7 +1248,7 @@
       }
 
       function homeGallery(mediaClass) {
-        const photo = layout => '/assets/album/' + layout + '.webp?v=71-ibu';
+        const photo = layout => '/assets/album/' + layout + '.webp?v=81-paduan';
         return '<picture class="' + mediaClass + '" aria-hidden="true">' +
             '<source media="(max-width: 470px)" srcset="' + photo('ponsel') + '">' +
             '<source media="(max-width: 760px)" srcset="' + photo('tablet') + '">' +
