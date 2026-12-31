@@ -58,38 +58,39 @@ html[data-theme="dark"] :is(body,#main,#footer,#book-picker-panel,#search-dialog
   & :is(input,textarea,button,select):disabled { opacity: .55; }
 }
 
-/* Dens UI Button: action, icon, segmented and list variants for the readers.
-   Native controls keep their keyboard semantics, including dynamically loaded lists. */
-:is(#app:is([data-page="bible"],[data-page^="hymnal"]),#book-picker-panel,#reader-dialog:has(.song-reader-shell),
-    #presentation-shell:is([data-presentation-kind="bible"],[data-presentation-kind="song"]) .presentation-controls) {
-  & button {
+/* Dens UI Button variants shared by native controls and dynamic visitor content. */
+html[data-dens="visitor"] :where(#main,#footer,dialog:not(#presentation-dialog),.notch,
+    #book-picker-panel,.palette-menu,.presentation-controls,#toast-zone) {
+  & :where(button,.btn,summary,select) {
     min-height: 44px;
-    font-family: var(--dens-sans);
-    font-weight: 600;
+    font-family: var(--dens-sans,"Figtree"),system-ui,sans-serif;
     touch-action: manipulation;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    &:disabled { opacity: .5; cursor: default; }
+    &:disabled { opacity: .5; cursor: not-allowed; }
     &:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
   }
-  & :is(.btn,.icon-button,.book-picker-close,.book-picker-recent-btn) {
+  & :is(.btn,.icon-button,.book-picker-close,.book-picker-recent-btn,.journal-action,.font-size-btn) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     border-radius: 999px;
     line-height: 1.3;
+    font-weight: 600;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
-  & :is(.icon-button,.book-picker-close) { min-width: 44px; padding: 0; }
+  & :is(.icon-button,.book-picker-close,.photo-close) { min-width: 44px; padding: 0; }
   & :is(.song-row,.book-picker-item,.bible-search-hit) {
     border-radius: var(--dens-field-radius);
     box-shadow: var(--dens-bevel);
     text-align: left;
   }
   @media (prefers-reduced-motion:no-preference) {
-    html[data-motion="full"] & button {
-      transition: scale .16s var(--dens-ease),background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease;
-      &:enabled:active { scale: .96; }
+    &:is([data-motion="full"] *) :is(button:not(.notch-toggle),a.btn,summary,select) {
+      transition: scale .18s var(--dens-ease,ease-out),background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease;
+      &:not(:disabled,[aria-disabled="true"]):active { scale: .975; }
     }
   }
 }
@@ -147,32 +148,38 @@ html[data-theme="dark"] :is(body,#main,#footer,#book-picker-panel,#search-dialog
 /* Dens UI Dialog, Navbar and Alert, adapted to native HTML for the
    visitor site. Keep these layers separate from the presentation screen. */
 html[data-dens="visitor"] {
-  --dens-panel: linear-gradient(125deg,
-    color-mix(in srgb,var(--surface) 94%,transparent) 6%,
-    color-mix(in srgb,var(--surface-soft) 74%,transparent) 120%);
-  --dens-deep: linear-gradient(115deg,var(--tone-900) 3%,var(--tone-800) 61%,
-    color-mix(in srgb,var(--tone-700) 72%,var(--tone-800)));
-  --dens-light: linear-gradient(120deg,#ffffff18,transparent 60%);
+  --dens-neutral: #f3f4f5;
+  --dens-tint: color-mix(in srgb,var(--surface) 52%,var(--dens-neutral));
+  --dens-panel: var(--dens-tint);
+  --dens-deep: linear-gradient(115deg,color-mix(in srgb,var(--tone-900) 42%,#11151a),
+    color-mix(in srgb,var(--tone-800) 58%,#101419) 65%,
+    color-mix(in srgb,var(--tone-700) 64%,#21272b));
+  --dens-light: linear-gradient(155deg,#ffffff24,transparent 32%,transparent 75%,#ffffff0f);
   --dens-glass: var(--surface);
   --dens-glass-dark: var(--tone-900);
-  --dens-overlay: rgb(12 11 11 / .46);
-  --dens-bevel: inset 0 1px 0 #ffffff38;
+  --dens-overlay: rgb(9 13 18 / .38);
+  --dens-bevel: inset 0 1px 0 #fffc,inset 0 -1px 1px #ffffff40;
   &[data-theme="dark"] {
-    --dens-bevel: inset 0 1px 0 #ffffff12;
-    --dens-overlay: rgb(6 7 9 / .6);
+    --dens-neutral: #161a20;
+    --dens-bevel: inset 0 1px 0 #ffffff20,inset 0 -1px 1px #ffffff09;
+    --dens-overlay: rgb(6 7 9 / .54);
   }
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   @media not all and (prefers-reduced-transparency: reduce) {
     html[data-dens="visitor"] {
+      --dens-panel: linear-gradient(132deg,
+        color-mix(in srgb,var(--dens-tint) 77%,transparent),
+        color-mix(in srgb,var(--dens-tint) 50%,transparent) 60%,
+        color-mix(in srgb,var(--surface-soft) 45%,transparent));
       --dens-glass: linear-gradient(122deg,
-        color-mix(in srgb,var(--surface) 95%,transparent) 8%,
-        color-mix(in srgb,var(--surface) 84%,transparent) 58%,
-        color-mix(in srgb,var(--surface-soft) 90%,transparent));
-      --dens-glass-dark: color-mix(in srgb,var(--tone-900) 75%,transparent);
-      --dens-blur: blur(20px) saturate(135%);
-      --dens-blur-bg: blur(5px);
+        color-mix(in srgb,var(--dens-tint) 89%,transparent) 5%,
+        color-mix(in srgb,var(--dens-tint) 74%,transparent) 58%,
+        color-mix(in srgb,var(--dens-tint) 86%,transparent));
+      --dens-glass-dark: color-mix(in srgb,var(--tone-900) 58%,#11151a40);
+      --dens-blur: blur(24px) saturate(118%);
+      --dens-blur-bg: blur(8px);
     }
   }
 }
@@ -204,8 +211,8 @@ html[data-dens="visitor"] {
   }
   & [data-slot="dialog-close"] {
     flex-shrink: 0;
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     & .icon { width: 18px; height: 18px; }
   }
@@ -219,6 +226,74 @@ html[data-dens="visitor"] {
   }
 }
 html:has(dialog[data-slot="dialog"][open]) { overflow: hidden; }
+
+/* Reflective edges on Dens controls. Keep the current palette's foreground pairs. */
+html[data-dens="visitor"] {
+  & :is(#main #app,#reader-dialog,#settings-dialog,#search-dialog,#footer,#book-picker-panel) {
+    & :is(.btn:not(.danger),.icon-button,.journal-action,.palette-trigger,.book-picker-trigger,.book-picker-recent-btn,.song-row,.font-size-btn) {
+      background-image: var(--dens-light) !important;
+      box-shadow: var(--dens-bevel),0 3px 8px -6px #10131b59;
+    }
+    & :is(.btn,.tab,.icon-button,.font-size-btn,.book-picker-close,.palette-trigger,.palette-choice) {
+      min-height: 44px;
+      &:is(:disabled,[aria-disabled="true"]) { cursor: not-allowed; }
+    }
+    & :is(.btn,.palette-trigger,.book-picker-trigger,.tab,.icon-button):focus-visible {
+      outline: 2px solid var(--control-focus);
+      outline-offset: 2px;
+    }
+  }
+  & :is(.photo-close,[data-slot="dialog-close"],.presentation-controls button) {
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  & .notch-sheet { background: var(--dens-glass); }
+  & :is(#main #app,#reader-dialog,#settings-dialog,#search-dialog) :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"]),select,textarea,.book-picker-trigger):not(:disabled) {
+    background-color: color-mix(in srgb,var(--dens-card) 68%,transparent) !important;
+    box-shadow: inset 0 1px 2px #12141d10,0 1px 0 #ffffff18;
+    &:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb,var(--dens-accent) 17%,transparent); }
+  }
+  & :is(#reader-dialog,#search-dialog,#settings-dialog)[open] {
+    & [data-slot="dialog-header"] {
+      column-gap: 16px;
+      border-bottom: 1px solid var(--dens-border);
+      background: var(--dens-light) !important;
+    }
+    & [data-slot="dialog-close"] {
+      background: color-mix(in srgb,var(--dens-card) 58%,transparent) !important;
+      border: 1px solid var(--dens-border) !important;
+    }
+  }
+  & :is(#settings-palette-menu,#presentation-palette-menu) .palette-choice {
+    gap: 10px;
+    padding-inline: 12px;
+    min-height: 44px;
+    border-radius: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-dens="visitor"][data-motion="full"] {
+    & :is(#reader-dialog,#settings-dialog,#photo-dialog,#search-dialog)[open] {
+      animation: dens-dialog-in .32s cubic-bezier(.16,1,.3,1) backwards;
+    }
+    & #photo-dialog[open]::backdrop { animation: dens-dim .22s ease-out; }
+    & :is(.palette-choice,.tab,.song-row,.book-picker-item,.icon-button,.btn,.palette-trigger,.book-picker-trigger,.presentation-controls button) {
+      transition: scale .18s ease-out,background-color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .22s ease;
+    }
+    & :is(.palette-trigger,.book-picker-trigger,.btn,.icon-button,.photo-close,.book-picker-close,.palette-choice):active:not(:disabled) {
+      scale: .96;
+    }
+    @media (hover:hover) and (pointer:fine) {
+      & :is(#main #app,#reader-dialog,#search-dialog,#settings-dialog,#footer) :is(.btn,.icon-button,.book-picker-trigger,.palette-trigger):hover:not(:disabled) {
+        box-shadow: var(--dens-bevel),0 7px 19px -8px #12171e47;
+      }
+    }
+  }
+}
+@keyframes dens-dialog-in {
+  from { opacity: 0; translate: 0 12px; scale: .985; }
+}
 
 /* Notifications use the same alert layout in the document and the top layer. */
 [data-dens] :is([data-slot="toaster"],#network-status) {
@@ -251,7 +326,7 @@ html:has(dialog[data-slot="dialog"][open]) { overflow: hidden; }
   border-radius: 18px;
   pointer-events: auto;
   display: grid;
-  grid-template-columns: 30px minmax(0,1fr) 36px;
+  grid-template-columns: 30px minmax(0,1fr) 44px;
   align-items: center;
   gap: 11px;
   padding: 10px 9px 10px 15px;
@@ -270,8 +345,8 @@ html:has(dialog[data-slot="dialog"][open]) { overflow: hidden; }
   & button {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border: 0;
     border-radius: 50%;
     color: var(--page-muted);

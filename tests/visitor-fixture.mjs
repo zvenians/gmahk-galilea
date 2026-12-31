@@ -1,6 +1,6 @@
 // Semua isi di sini adalah data uji, tidak dikirim ke gereja.
-export function visitorFixture(count = 12) {
-  const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0,10);
+export function visitorFixture(count = 12, now = Date.now()) {
+  const date = new Date(now + 7 * 86400000).toISOString().slice(0,10);
   const record = {
     isoDate: date, dateLabel: 'Sabat, '+date, shortDate: date, time: '09:00',
     timestamp: date+'T09:00:00+08:00', status: 'next', countdown: 'MENDATANG',

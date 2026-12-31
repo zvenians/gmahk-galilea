@@ -1047,12 +1047,13 @@
         // Satu respons untuk satu aksi. Jangan menggeser bidang yang sedang diisi.
         document.addEventListener('click',event => {
           const source = event.target;
-          if (!source.closest('#app,#footer,#reader-dialog,#settings-dialog,#search-dialog,#book-picker-panel,#presentation-shell:is([data-presentation-kind="bible"],[data-presentation-kind="song"]) .presentation-controls') ||
+          if (!source.closest('#app,#footer,.notch,dialog,#book-picker-panel,.palette-menu,#toast-zone') ||
               source.closest('input,select,textarea,label,video,audio,.scores-pdf-stage,:disabled,[aria-disabled="true"]') ||
               !visitorMotionEnabled()) return;
           const control = source.closest('button,a[href],summary,[role="button"]');
           const card = source.closest(cards);
-          const target = control?.matches('.activity-film-hit,.media-cover') ? card : control || card;
+          const target = control?.matches('.activity-film-hit,.media-cover') ? card :
+            control?.matches('.notch-toggle') ? control.querySelector('.notch-action') : control || card;
           if (!target || (!control && window.getSelection()?.type === 'Range')) return;
           target.getAnimations().forEach(animation => {
             if (animation.id === 'dens-press') animation.cancel();
@@ -1123,8 +1124,22 @@
         requestAnimationFrame(() => { bindView(); scheduleTranslation(); });
       }
 
+      // Every scene is a group shot from the congregation's 2026 album.
+      const pageScenes = {
+        today:'pemuda', church:'jemaat', aboutsite:'ibadah-malam', leaders:'pujian',
+        schedule:'pertemuan', bulletin:'keluarga', sabbath:'sabat', bible:'pemuda',
+        hymnal:'paduan-suara', 'hymnal-scores':'pujian', favorites:'lilin',
+        visitor:'sabat', activities:'keluarga', announcements:'pertemuan',
+        gallery:'lilin', services:'pelayanan', faq:'ibadah-malam', contact:'jemaat'
+      };
+      function scenePhoto(name, lazy=false) {
+        const base = '/assets/jemaat/' + name;
+        return '<img class="scene-photo" data-scene="'+name+'" alt="" decoding="async" ' +
+          (lazy ? 'loading="lazy"' : 'fetchpriority="high"') +
+          ' src="'+base+'-960.webp" srcset="'+base+'-960.webp 960w, '+base+'-1920.webp 1920w" sizes="(max-width: 760px) 100vw, '+(lazy?'44vw':'69vw')+'">';
+      }
       function pageHead(eyebrow, title, description) {
-        return '<section class="page-head"><div class="shell"><div><p class="eyebrow">' + esc(eyebrow) + '</p><h1>' + esc(title) + '</h1>' + (description ? '<p class="lead">' + esc(description) + '</p>' : '') + '</div></div></section>';
+        return '<section class="page-head">'+scenePhoto(pageScenes[state.route] || 'jemaat')+'<div class="shell"><div><p class="eyebrow">' + esc(eyebrow) + '</p><h1>' + esc(title) + '</h1>' + (description ? '<p class="lead">' + esc(description) + '</p>' : '') + '</div></div></section>';
       }
       function emptyText(text) { return '<div class="empty"><p>' + esc(text) + '</p></div>'; }
       function emptyWithLink(text, route, label) {
@@ -1285,7 +1300,7 @@
           '<button class="btn ghost" type="button" data-route="visitor" aria-label="Panduan berkunjung">'+icon('map')+'<span>Panduan<span class="guide-detail"> berkunjung</span></span></button></div></div></section>' +
           '<section class="service-reel" aria-label="Informasi ibadah"><div class="service-reel-item"><small>Ibadah Sabat</small><strong>' + esc(site.sabbath_service) + '</strong></div><div class="service-reel-item"><small>Ibadah Rabu Malam</small><strong>' + esc(site.wednesday_service) + '</strong></div><div class="service-reel-item"><small>Lokasi</small><strong>' + esc(site.address) + '</strong></div></section>' +
           '<section class="v18-today-hub"><div class="shell v18-today-grid">'+
-          '<article class="v18-today-card primary" data-slot="card"><span class="eyebrow">'+esc(liveStatus.label)+'</span>'+
+          '<article class="v18-today-card primary" data-slot="card">'+scenePhoto('sabat',true)+'<span class="eyebrow">'+esc(liveStatus.label)+'</span>'+
           '<h2>'+esc(serviceName)+'</h2><p class="service-name">'+esc(plan ? scheduleDate : 'Jadwal ibadah belum tersedia.')+'</p>'+
           '<div class="button-row"><button class="btn primary" type="button" data-route="today">'+icon('church')+'Lihat detail ibadah</button>'+
           (plan ? '<button class="btn ghost" type="button" data-calendar-today>'+icon('calendar')+'Tambah ke kalender</button>' : '')+
@@ -1970,6 +1985,7 @@
           const panel = document.createElement('div');
           panel.id = 'book-picker-panel';
           panel.className = 'book-picker-panel';
+          panel.dataset.slot = 'dialog';
           panel.setAttribute('role','dialog');
           panel.setAttribute('aria-modal','true');
           panel.setAttribute('aria-label','Pilih kitab Alkitab');
@@ -1977,7 +1993,7 @@
             <div class="book-picker-handle" aria-hidden="true"></div>
             <div class="book-picker-header">
               <strong>Pilih kitab</strong>
-              <button type="button" class="book-picker-close" id="book-picker-close" aria-label="Tutup">
+              <button type="button" data-slot="dialog-close" class="book-picker-close" id="book-picker-close" aria-label="Tutup">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="1" y1="1" x2="13" y2="13"/><line x1="13" y1="1" x2="1" y2="13"/></svg>
               </button>
             </div>
@@ -4111,6 +4127,27 @@
         if (window.requestIdleCallback) window.requestIdleCallback(setupVisitorScroll,{timeout:1500});
         else setTimeout(setupVisitorScroll,0);
       },{once:true});
+      // Check the WITA boundary even if a tab stays open overnight or resumes from sleep.
+      function setupNewYearNotch() {
+        const greeting = $('.notch-wish');
+        if (!greeting) return;
+        const start = Date.parse('2026-12-31T00:00:00+08:00');
+        const end = Date.parse('2027-02-01T00:00:00+08:00');
+        let timer;
+        function sync() {
+          clearTimeout(timer);
+          const now = Date.now();
+          greeting.hidden = now < start || now >= end;
+          if (now < end && !document.hidden) {
+            timer = setTimeout(sync, Math.min(86400000, (now < start ? start : end) - now));
+          }
+        }
+        if (Date.now() >= end) return;
+        document.addEventListener('visibilitychange', sync);
+        window.addEventListener('pageshow', sync);
+        sync();
+      }
+      setupNewYearNotch();
       boot();
       setupCardMotion();
     }());

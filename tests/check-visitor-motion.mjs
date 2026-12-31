@@ -8,6 +8,7 @@ const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHR
 const errors = [];
 async function visit(mode) {
   const touch = mode === 'touch';
+  const clock = touch ? Date.parse('2027-01-31T15:55:00Z') : Date.now();
   const page = await browser.newPage({
     hasTouch:touch,isMobile:touch,viewport:{width:touch ? 390 : 1440,height:900},
     reducedMotion:mode === 'reduce' ? 'reduce' : 'no-preference',serviceWorkers:'block'
@@ -40,7 +41,7 @@ async function visit(mode) {
     }
     if (url.pathname === '/api/gas') {
       const {method,args} = route.request().postDataJSON();
-      const fixture = visitorFixture(2);
+      const fixture = visitorFixture(2,clock);
       const data = args?.[0]?.revisionOnly ? {cacheRevision:fixture.cacheRevision,dayKey:fixture.dayKey} : fixture;
       return route.fulfill({json:{ok:true,data:method === 'getWebsiteData' ? data : {}}});
     }
@@ -48,6 +49,7 @@ async function visit(mode) {
     const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     return route.fulfill({path:fileURLToPath(new URL('../'+file,import.meta.url))});
   });
+  if (touch) await page.clock.setFixedTime(new Date(clock));
   await page.goto(origin+'/#home');
   await page.locator('button.hero-next').waitFor();
   await page.locator('#loader').waitFor({state:'hidden'});
@@ -65,7 +67,7 @@ try {
   await toggle.hover();
   await page.waitForFunction(width => document.querySelector('.notch').offsetWidth > width,compact.width);
   const settleNotch = () => page.locator('.notch').evaluate(node =>
-    Promise.allSettled(node.getAnimations({subtree:true}).map(animation => animation.finished)).then(()=>{}));
+    Promise.allSettled(node.getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)).then(()=>{}));
   await settleNotch();
   await toggle.click();
   await settleNotch();
@@ -206,9 +208,36 @@ try {
     assert.equal(downloads(),mode === 'offline' ? 1 : 0,mode);
     assert.equal(await page.locator('html.lenis').count(),0,mode);
     if (mode === 'touch') {
+      await page.evaluate(() => document.fonts.ready);
+      const frames = await page.locator('.notch-stamp').evaluate(stamp => {
+        const animations = stamp.getAnimations({subtree:true});
+        const rect = node => node.getBoundingClientRect().toJSON();
+        return [0,5100].map(time => {
+          for (const a of animations) { a.pause(); a.currentTime = time; }
+          return {
+            galilea:rect(stamp.nextElementSibling), menu:rect(document.querySelector('.notch-action')),
+            brand:rect(stamp.firstElementChild).y, wish:rect(stamp.lastElementChild).y,
+            top:rect(stamp).y, height:rect(stamp).height,
+            fits:stamp.lastElementChild.scrollWidth <= stamp.clientWidth + 1 &&
+              rect(stamp.lastElementChild.querySelector('span')).height < 22,
+            centered:Math.abs((rect(stamp).x + rect(document.querySelector('.notch-action')).right) / 2 - innerWidth / 2) < 1
+          };
+        });
+      });
+      assert.equal(frames[0].brand,frames[0].top);
+      assert.equal(frames[1].wish,frames[1].top);
+      assert.ok(frames[1].fits && frames.every(frame => frame.centered));
+      assert.ok(Math.abs(frames[0].wish - frames[0].top) >= frames[0].height);
+      assert.ok(Math.abs(frames[1].brand - frames[1].top) >= frames[1].height);
+      assert.deepEqual(frames[0].galilea,frames[1].galilea);
+      assert.deepEqual(frames[0].menu,frames[1].menu);
+      await page.clock.setFixedTime(new Date('2027-01-31T16:00:00Z'));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      assert.equal(await page.locator('.notch-wish').isVisible(),false);
+      assert.equal(await page.locator('.notch-stamp').evaluate(el=>el.getAnimations({subtree:true}).length),0);
       await page.locator('#mobile-toggle').tap();
       await page.locator('.notch').evaluate(node =>
-        Promise.allSettled(node.getAnimations({subtree:true}).map(animation => animation.finished)).then(()=>{}));
+        Promise.allSettled(node.getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations !== Infinity).map(animation => animation.finished)).then(()=>{}));
       const items = page.locator('#mobile-nav [data-slot="sidebar-item"]');
       assert.equal(await items.count(),21);
       await page.locator('#theme-button').tap();
