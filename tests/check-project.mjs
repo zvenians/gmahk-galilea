@@ -214,6 +214,7 @@ assert.match(adminHtml, /GALILEA-ADMIN-BOOTSTRAP-35-8-0/);
 assert.match(adminHtml, /logo-galilea-putih\.webp/);
 assert.doesNotMatch(adminHtml, /logo-galilea-(?:light|dark)\.webp/);
 assert.match(website, /logo-galilea-putih-192\.png/);
+assert.match(read('majelis-galilea/viewer/index.html'), /<img src="[^"]*\/assets\/logo-galilea-putih\.webp"/);
 assert.doesNotMatch(adminHtml, /adventist_logo\.png/);
 assert.match(adminHtml, /name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover"/);
 assert.match(adminHtml, /responsive admin lock: iPhone, Android, tablet, dan desktop/);
